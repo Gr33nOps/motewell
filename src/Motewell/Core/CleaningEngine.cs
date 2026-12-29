@@ -275,8 +275,8 @@ public sealed class CleaningEngine(Func<IReadOnlySet<string>>? runningProcesses 
     {
         ct.ThrowIfCancellationRequested();
         var cutoff = Cutoff(folder);
+        if (IsExcludedTree(dir, plan)) return;
         var exclusions = ExclusionsFor(dir, plan);
-        if (exclusions is not null && exclusions.Any(e => e.Recursive && CleaningPlan.ParsePatterns(e.Pattern) is null)) return;
 
         var entries = new FileSystemEnumerable<int>(dir, static (ref FileSystemEntry _) => 0, ListOptions)
         {
@@ -292,7 +292,7 @@ public sealed class CleaningEngine(Func<IReadOnlySet<string>>? runningProcesses 
 
                 if (entry.IsDirectory)
                 {
-                    if (folder.Recursive && !plan.ForeignRoots.Contains(PathGuard.StripExtendedPrefix(entry.ToFullPath())))
+                    if (folder.Recursive && !plan.ForeignRoots.Contains(PathGuard.StripExtendedPrefix(entry.ToFullPath())) && !IsExcludedTree(entry.ToFullPath(), plan))
                         onFolder(ref entry);
                     return false;
                 }
@@ -320,6 +320,10 @@ public sealed class CleaningEngine(Func<IReadOnlySet<string>>? runningProcesses 
             // The folder vanished or cannot be read. The rest of the scan goes on.
         }
     }
+
+    /// <summary>Such a folder is not entered and, even when empty, not removed.</summary>
+    private static bool IsExcludedTree(string dir, PlannedRule plan) =>
+        ExclusionsFor(dir, plan)?.Any(e => e.Recursive && CleaningPlan.ParsePatterns(e.Pattern) is null) == true;
 
     private static List<PlannedExclusion>? ExclusionsFor(string dir, PlannedRule plan)
     {

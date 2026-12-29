@@ -4,10 +4,30 @@
     "name": "Temporary files",
     "category": "Windows",
     "description": "Leftovers from installers and apps, at least a day old, including unpacked app copies that are not in use.",
-    "protectedNote": "Keeps anything created or changed in the last 24 hours, and files in use.",
+    "protectedNote": "Keeps anything created or changed in the last 24 hours, files in use, and the work files of AI apps.",
     "safetyTier": "Safe",
     "excludeNames": [
         ".net"
+    ],
+    "exclusions": [
+      {"path": "%TEMP%\\claude*", "recursive": true},
+      {"path": "%TEMP%\\codex*", "recursive": true},
+      {"path": "%TEMP%\\chatgpt*", "recursive": true},
+      {"path": "%TEMP%\\openai*", "recursive": true},
+      {"path": "%TEMP%\\antigravity*", "recursive": true},
+      {"path": "%TEMP%\\gemini*", "recursive": true},
+      {"path": "%TEMP%\\cursor*", "recursive": true},
+      {"path": "%TEMP%\\windsurf*", "recursive": true},
+      {"path": "%TEMP%\\opencode*", "recursive": true},
+      {"path": "%LOCALAPPDATA%\\Temp\\claude*", "recursive": true},
+      {"path": "%LOCALAPPDATA%\\Temp\\codex*", "recursive": true},
+      {"path": "%LOCALAPPDATA%\\Temp\\chatgpt*", "recursive": true},
+      {"path": "%LOCALAPPDATA%\\Temp\\openai*", "recursive": true},
+      {"path": "%LOCALAPPDATA%\\Temp\\antigravity*", "recursive": true},
+      {"path": "%LOCALAPPDATA%\\Temp\\gemini*", "recursive": true},
+      {"path": "%LOCALAPPDATA%\\Temp\\cursor*", "recursive": true},
+      {"path": "%LOCALAPPDATA%\\Temp\\windsurf*", "recursive": true},
+      {"path": "%LOCALAPPDATA%\\Temp\\opencode*", "recursive": true}
     ],
     "targets": [
       {"path": "%TEMP%", "minAgeMinutes": 1440},
@@ -410,7 +430,7 @@
     "id": "antigravity_cache",
     "name": "Antigravity",
     "category": "Coding and AI apps",
-    "description": "Web caches, logs and leftover installers.",
+    "description": "Web caches, logs and leftover installers. Cleaned only while the app is closed.",
     "protectedNote": "Keeps conversations, brain, scratch projects, plugins and settings.",
     "safetyTier": "Safe",
     "apps": {
@@ -419,15 +439,15 @@
         ]
     },
     "targets": [
-      {"path": "%APPDATA%\\Antigravity", "kind": "ElectronCacheScan"},
-      {"path": "%LOCALAPPDATA%\\antigravity-updater"}
+      {"path": "%APPDATA%\\Antigravity", "kind": "ElectronCacheScan", "requireAppClosed": true},
+      {"path": "%LOCALAPPDATA%\\antigravity-updater", "requireAppClosed": true}
     ]
   },
   {
     "id": "claude_cache",
     "name": "Claude",
     "category": "Coding and AI apps",
-    "description": "Web caches and logs of the desktop app.",
+    "description": "Web caches and logs of the desktop app. Cleaned only while the app is closed.",
     "protectedNote": "Keeps your sign-in, sessions, projects and Cowork files.",
     "safetyTier": "Safe",
     "apps": {
@@ -436,16 +456,16 @@
         ]
     },
     "targets": [
-      {"path": "%APPDATA%\\Claude", "kind": "ElectronCacheScan"},
-      {"path": "%LOCALAPPDATA%\\Claude-Data\\claude_*", "kind": "ElectronCacheScan"},
-      {"path": "%LOCALAPPDATA%\\Packages\\Claude_*\\LocalCache\\Roaming\\Claude", "kind": "ElectronCacheScan"}
+      {"path": "%APPDATA%\\Claude", "kind": "ElectronCacheScan", "requireAppClosed": true},
+      {"path": "%LOCALAPPDATA%\\Claude-Data\\claude_*", "kind": "ElectronCacheScan", "requireAppClosed": true},
+      {"path": "%LOCALAPPDATA%\\Packages\\Claude_*\\LocalCache\\Roaming\\Claude", "kind": "ElectronCacheScan", "requireAppClosed": true}
     ]
   },
   {
     "id": "codex_chatgpt_cache",
     "name": "Codex and ChatGPT",
     "category": "Coding and AI apps",
-    "description": "Web caches and downloaded updates at least a day old.",
+    "description": "Web caches and downloaded updates at least a day old. Cleaned only while the app is closed.",
     "protectedNote": "Keeps sessions, plugins, skills, sign-in and history.",
     "safetyTier": "Safe",
     "apps": {
@@ -457,17 +477,17 @@
         ]
     },
     "targets": [
-      {"path": "%LOCALAPPDATA%\\Packages\\OpenAI.*\\LocalCache\\windows-updates", "minAgeMinutes": 1440},
-      {"path": "%APPDATA%\\Codex", "kind": "ElectronCacheScan"},
-      {"path": "%APPDATA%\\Codex\\web\\Codex", "kind": "ElectronCacheScan"},
-      {"path": "%LOCALAPPDATA%\\Packages\\OpenAI.ChatGPT-Desktop_*\\LocalCache\\Roaming\\ChatGPT", "kind": "ElectronCacheScan"}
+      {"path": "%LOCALAPPDATA%\\Packages\\OpenAI.*\\LocalCache\\windows-updates", "minAgeMinutes": 1440, "requireAppClosed": true},
+      {"path": "%APPDATA%\\Codex", "kind": "ElectronCacheScan", "requireAppClosed": true},
+      {"path": "%APPDATA%\\Codex\\web\\Codex", "kind": "ElectronCacheScan", "requireAppClosed": true},
+      {"path": "%LOCALAPPDATA%\\Packages\\OpenAI.ChatGPT-Desktop_*\\LocalCache\\Roaming\\ChatGPT", "kind": "ElectronCacheScan", "requireAppClosed": true}
     ]
   },
   {
     "id": "opencode_cache",
     "name": "OpenCode",
     "category": "Coding and AI apps",
-    "description": "Web caches and leftover installers.",
+    "description": "Web caches and leftover installers. Cleaned only while the app is closed.",
     "protectedNote": "Keeps sign-ins and settings.",
     "safetyTier": "Safe",
     "apps": {
@@ -476,15 +496,15 @@
         ]
     },
     "targets": [
-      {"path": "%LOCALAPPDATA%\\@opencodedesktop-updater"},
-      {"path": "%APPDATA%\\ai.opencode.desktop", "kind": "ElectronCacheScan"}
+      {"path": "%LOCALAPPDATA%\\@opencodedesktop-updater", "requireAppClosed": true},
+      {"path": "%APPDATA%\\ai.opencode.desktop", "kind": "ElectronCacheScan", "requireAppClosed": true}
     ]
   },
   {
     "id": "vscode_cache",
     "name": "VS Code, Cursor and Windsurf",
     "category": "Coding and AI apps",
-    "description": "Editor caches, logs and downloaded extension packages.",
+    "description": "Editor caches, logs and downloaded extension packages. Cleaned only while the app is closed.",
     "protectedNote": "Keeps settings, installed extensions, unsaved files and workspaces.",
     "safetyTier": "Safe",
     "apps": {
@@ -503,11 +523,50 @@
         ]
     },
     "targets": [
-      {"path": "%APPDATA%\\Code", "kind": "ElectronCacheScan"},
-      {"path": "%APPDATA%\\Code - Insiders", "kind": "ElectronCacheScan"},
-      {"path": "%APPDATA%\\VSCodium", "kind": "ElectronCacheScan"},
-      {"path": "%APPDATA%\\Cursor", "kind": "ElectronCacheScan"},
-      {"path": "%APPDATA%\\Windsurf", "kind": "ElectronCacheScan"}
+      {"path": "%APPDATA%\\Code", "kind": "ElectronCacheScan", "requireAppClosed": true},
+      {"path": "%APPDATA%\\Code - Insiders", "kind": "ElectronCacheScan", "requireAppClosed": true},
+      {"path": "%APPDATA%\\VSCodium", "kind": "ElectronCacheScan", "requireAppClosed": true},
+      {"path": "%APPDATA%\\Cursor", "kind": "ElectronCacheScan", "requireAppClosed": true},
+      {"path": "%APPDATA%\\Windsurf", "kind": "ElectronCacheScan", "requireAppClosed": true}
+    ]
+  },
+  {
+    "id": "ai_work_files",
+    "name": "Old AI work files",
+    "category": "Coding and AI apps",
+    "description": "Temporary files of AI sessions, at least 30 days old. Cleaned only while these apps are closed.",
+    "protectedNote": "Keeps chats, settings and sandboxes. A session you continue after a month may miss files it made.",
+    "safetyTier": "Optional",
+    "enabledByDefault": false,
+    "apps": {
+        "Claude": ["claude"],
+        "Codex": ["codex"],
+        "ChatGPT": ["ChatGPT"],
+        "Antigravity": ["Antigravity"],
+        "Gemini": ["gemini"],
+        "Cursor": ["Cursor"],
+        "Windsurf": ["Windsurf"],
+        "OpenCode": ["OpenCode"]
+    },
+    "targets": [
+      {"path": "%TEMP%\\claude*", "minAgeMinutes": 43200, "requireAppClosed": true},
+      {"path": "%TEMP%\\codex*", "minAgeMinutes": 43200, "requireAppClosed": true},
+      {"path": "%TEMP%\\chatgpt*", "minAgeMinutes": 43200, "requireAppClosed": true},
+      {"path": "%TEMP%\\openai*", "minAgeMinutes": 43200, "requireAppClosed": true},
+      {"path": "%TEMP%\\antigravity*", "minAgeMinutes": 43200, "requireAppClosed": true},
+      {"path": "%TEMP%\\gemini*", "minAgeMinutes": 43200, "requireAppClosed": true},
+      {"path": "%TEMP%\\cursor*", "minAgeMinutes": 43200, "requireAppClosed": true},
+      {"path": "%TEMP%\\windsurf*", "minAgeMinutes": 43200, "requireAppClosed": true},
+      {"path": "%TEMP%\\opencode*", "minAgeMinutes": 43200, "requireAppClosed": true},
+      {"path": "%LOCALAPPDATA%\\Temp\\claude*", "minAgeMinutes": 43200, "requireAppClosed": true},
+      {"path": "%LOCALAPPDATA%\\Temp\\codex*", "minAgeMinutes": 43200, "requireAppClosed": true},
+      {"path": "%LOCALAPPDATA%\\Temp\\chatgpt*", "minAgeMinutes": 43200, "requireAppClosed": true},
+      {"path": "%LOCALAPPDATA%\\Temp\\openai*", "minAgeMinutes": 43200, "requireAppClosed": true},
+      {"path": "%LOCALAPPDATA%\\Temp\\antigravity*", "minAgeMinutes": 43200, "requireAppClosed": true},
+      {"path": "%LOCALAPPDATA%\\Temp\\gemini*", "minAgeMinutes": 43200, "requireAppClosed": true},
+      {"path": "%LOCALAPPDATA%\\Temp\\cursor*", "minAgeMinutes": 43200, "requireAppClosed": true},
+      {"path": "%LOCALAPPDATA%\\Temp\\windsurf*", "minAgeMinutes": 43200, "requireAppClosed": true},
+      {"path": "%LOCALAPPDATA%\\Temp\\opencode*", "minAgeMinutes": 43200, "requireAppClosed": true}
     ]
   },
   {

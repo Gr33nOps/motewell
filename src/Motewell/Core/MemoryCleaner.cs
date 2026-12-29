@@ -16,7 +16,7 @@ public static class MemoryCleaner
     private const long WorthTrimming = 10L << 20;
 
     internal static List<AppUsage> SelectIdle(IEnumerable<AppUsage> apps) =>
-        apps.Where(a => !a.IsWindows && !a.IsInFront && a.CpuPercent < BusyPercent && a.MemoryBytes >= WorthTrimming).ToList();
+        apps.Where(a => !a.IsWindows && !a.IsInFront && !AiApps.Contains(a.Id) && a.CpuPercent < BusyPercent && a.MemoryBytes >= WorthTrimming).ToList();
 
     /// <summary>
     /// How much may be moved out. Windows writes such memory to the page file, and makes that file bigger when it runs
@@ -122,7 +122,7 @@ public sealed class PriorityManager
     public bool IsLowered(string appId) => _lowered.ContainsKey(appId);
 
     public List<AppUsage> SelectHeavy(IEnumerable<AppUsage> apps) =>
-        apps.Where(a => !a.IsWindows && !a.IsInFront && a.CpuPercent >= HeavyPercent && !IsLowered(a.Id)).ToList();
+        apps.Where(a => !a.IsWindows && !a.IsInFront && !AiApps.Contains(a.Id) && a.CpuPercent >= HeavyPercent && !IsLowered(a.Id)).ToList();
 
     public bool Lower(AppUsage app)
     {

@@ -70,6 +70,19 @@ public sealed class PerformanceTests
     }
 
     [Theory]
+    [InlineData(@"C:\Program Files\WindowsApps\OpenAI.Codex_26.1_x64__2p2nqsd0c76g0\app\Codex.exe", true)]
+    [InlineData(@"C:\Users\a\AppData\Local\Programs\antigravity\resources\bin\language_server.exe", true)]
+    [InlineData(@"C:\Users\a\.local\bin\claude.exe", true)]
+    [InlineData(@"C:\Users\a\AppData\Local\Programs\LM Studio\LM Studio.exe", true)]
+    [InlineData(@"C:\Program Files\Google\Chrome\Application\chrome.exe", false)]
+    [InlineData(@"C:\Apps\Claudette\precursor.exe", false)]
+    public void AiApps_AreNeverPickedAutomatically(string path, bool isAi)
+    {
+        Assert.Equal(isAi ? 0 : 1, MemoryCleaner.SelectIdle([App(path)]).Count);
+        Assert.Equal(isAi ? 0 : 1, new PriorityManager().SelectHeavy([App(path, cpu: 50)]).Count);
+    }
+
+    [Theory]
     [InlineData(0, "There was no unused memory to free.")]
     [InlineData(-500, "There was no unused memory to free.")]
     [InlineData(1024, "Freed 1 GB of memory from 3 idle apps.")]

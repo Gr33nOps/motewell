@@ -31,7 +31,7 @@ public sealed class PathGuardTests : TestSandbox
         Path.Combine(Local, "Packages", "Vendor.App_123", "LocalState", "cache"),
         Path.Combine(Local, "Google", "Chrome", "User Data", "Default", "IndexedDB"),
         Path.Combine(Profile, ".ssh"), Path.Combine(Profile, ".claude", "projects"),
-        Path.Combine(Profile, ".codex", "sessions"),
+        Path.Combine(Profile, ".codex"), Path.Combine(Profile, ".codex", "sessions"), Path.Combine(Profile, ".codex", ".sandbox"), Path.Combine(Profile, ".codex", "cache"), Path.Combine(Profile, ".cursor", "x"), Path.Combine(Profile, ".ollama", "models"), Path.Combine(Profile, ".config", "opencode"), Path.Combine(Profile, ".local"),
         Path.Combine(Profile, ".gemini", "antigravity"),
         Path.Combine(Profile, ".gemini", "antigravity", "brain", "x"),
         @"\\?\" + Profile, @"\\localhost\C$\Users", @"\\server\share", "relative\\cache", " ", "C:cache");

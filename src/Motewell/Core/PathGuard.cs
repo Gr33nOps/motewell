@@ -276,7 +276,7 @@ public static class PathGuard
             })
                 Add(k.Blocked, Folder(f));
 
-            foreach (var name in new[] { "Desktop", "Documents", "Pictures", "Videos", "Music", "Downloads", "OneDrive", "Contacts", ".gemini", @".gemini\antigravity", ".codex", ".cache", ".config" })
+            foreach (var name in new[] { "Desktop", "Documents", "Pictures", "Videos", "Music", "Downloads", "OneDrive", "Contacts", ".cache", ".config" })
                 Add(k.Blocked, Under(profile, name));
             foreach (var variable in new[] { "OneDrive", "OneDriveConsumer", "OneDriveCommercial" })
                 Add(k.Blocked, Environment.GetEnvironmentVariable(variable));
@@ -288,13 +288,20 @@ public static class PathGuard
                 Add(k.Blocked, Under(programData, name));
             Add(k.Blocked, Under(profile, @"AppData\LocalLow"));
 
-            foreach (var name in new[]
-            {
-                @".gemini\antigravity\brain", @".gemini\antigravity\conversations", @".gemini\antigravity\scratch",
-                ".claude", @".codex\sessions", @".codex\archived_sessions", @".codex\plugins", @".codex\skills",
-                ".ssh", ".gnupg", ".aws", ".azure", ".kube"
-            })
+            foreach (var name in new[] { ".ssh", ".gnupg", ".aws", ".azure", ".kube" })
                 Add(k.BlockedTrees, Under(profile, name));
+            foreach (var home in AiApps.Homes)
+            {
+                Add(k.Blocked, Under(profile, home));
+                Add(k.BlockedTrees, Under(profile, home));
+            }
+            foreach (var variable in AiApps.HomeVariables)
+            {
+                // Neither these folders nor any folder above them. A value such as the profile itself would block everything.
+                if (Environment.GetEnvironmentVariable(variable) is not { Length: > 0 } home || k.RelocatableBases.Contains(Path.TrimEndingDirectorySeparator(home))) continue;
+                Add(k.Blocked, home);
+                Add(k.BlockedTrees, home);
+            }
             Add(k.BlockedTrees, Under(programData, "Package Cache")); // needed to repair or uninstall MSI software
 
             foreach (var f in new[] { Folder(Environment.SpecialFolder.ProgramFiles), Folder(Environment.SpecialFolder.ProgramFilesX86), Environment.GetEnvironmentVariable("ProgramW6432") })

@@ -66,11 +66,19 @@ Windows itself, services and other users' apps are shown as one row and are neve
 
 F5 scans again and Ctrl+F searches the storage list.
 
+## With AI apps
+
+Claude, Codex, Antigravity and similar apps can work for hours in the background while looking idle, so Motewell stays out of their way:
+
+- Their caches are cleaned only while the app is closed.
+- The files their sessions keep in the temporary folder stay. **Old AI work files** clears those older than 30 days. It starts unticked.
+- **Calm** and **Free** skip them. In the CPU list you can still slow one down yourself.
+
 ## What it won't delete
 
 - Drive roots, Windows system folders, Program Files, `C:\Users`, other people's profiles and your personal folders.
 - Cookies, saved logins, history, bookmarks, local storage and extension data. In browsers and browser-based apps only known cache folders are cleaned.
-- Conversations, projects and sessions of Antigravity, Claude and Codex.
+- The settings, chats and sandboxes of AI apps such as Claude, Codex, Antigravity, Cursor, Gemini, Copilot, OpenCode and Ollama.
 - Anything behind a junction or symbolic link found inside a folder being cleaned.
 - Temporary files created or changed in the last 24 hours, and the unpacked copies that open apps are using.
 - Files that are in use. They are skipped and counted.
