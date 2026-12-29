@@ -345,6 +345,7 @@ public sealed class WindowTests : TestSandbox
         Assert.InRange(Now().Corners, 15, 20);
         Pick(Part<Slider>("WindowCornerSlider"), 0.1);
         Assert.InRange(Now().WindowCorners, 1, 6);
+        Assert.Equal(new CornerRadius(Now().WindowCorners), window.Rounding);
         Pick(Part<Slider>("HueSlider"), 0.35);
         Assert.StartsWith("#", Now().Accent);
         Assert.NotEqual("#A07BD0", Now().Accent);

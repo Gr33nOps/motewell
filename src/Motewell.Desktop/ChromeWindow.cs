@@ -17,9 +17,9 @@ public abstract partial class ChromeWindow : Window
         WindowDecorations = WindowDecorations.None;
         TransparencyLevelHint = [WindowTransparencyLevel.Transparent];
         if (OperatingSystem.IsWindows()) KeepSnapping();
-        Opened += (_, _) => Round();
-        AttachedToVisualTree += (_, _) => { Skin.Changed += Round; Round(); };
-        DetachedFromVisualTree += (_, _) => Skin.Changed -= Round;
+        // A window is never attached to anything, so the events for that do not come.
+        Opened += (_, _) => { Skin.Changed += Round; Round(); };
+        Closed += (_, _) => Skin.Changed -= Round;
         AddHandler(PointerMovedEvent, (_, e) => Cursor = EdgeAt(e) is { } edge ? new Cursor(CursorOf(edge)) : null, RoutingStrategies.Tunnel);
         AddHandler(PointerPressedEvent, (_, e) =>
         {
