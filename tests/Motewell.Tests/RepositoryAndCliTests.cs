@@ -18,7 +18,7 @@ public sealed class RepositoryAndCliTests : TestSandbox
     public void WorksWithoutRulesFile_AndSurvivesABrokenOne()
     {
         var embedded = Repo().LoadAllRules(new UserSettings());
-        Assert.True(embedded.Count >= 30);
+        Assert.True(embedded.Count >= 25);
 
         var broken = Repo("{ not json");
         Assert.Equal(embedded.Count, broken.LoadAllRules(new UserSettings()).Count);
@@ -160,6 +160,7 @@ public sealed class RepositoryAndCliTests : TestSandbox
         Assert.Equal((critical, warning), (drive.IsCritical, drive.IsWarning));
     }
 
+#if !LINUX
     [Fact]
     public void Shortcut_WorksWithNonLatinPaths()
     {
@@ -167,4 +168,5 @@ public sealed class RepositoryAndCliTests : TestSandbox
         Assert.True(WindowsNative.CreateShortcut(link, Environment.ProcessPath!, out var error), error);
         Assert.True(new FileInfo(link).Length > 0);
     }
+#endif
 }

@@ -1,0 +1,18 @@
+<local:ChromeWindow x:Class="Motewell.MessageDialog"
+        xmlns="https://github.com/avaloniaui"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml" xmlns:local="clr-namespace:Motewell"
+        Title="Motewell" Icon="/Assets/Motewell.png"
+        SizeToContent="WidthAndHeight" MaxHeight="460" CanResize="False" ShowInTaskbar="False" WindowStartupLocation="CenterOwner">
+    <LayoutTransformControl LayoutTransform="{DynamicResource Scale}">
+        <DockPanel Margin="20,18,20,18" Width="268">
+            <TextBlock x:Name="HeadingText" DockPanel.Dock="Top" FontSize="17" FontWeight="SemiBold" TextWrapping="Wrap"/>
+            <UniformGrid DockPanel.Dock="Bottom" Rows="1" Margin="-4,18,-4,0">
+                <Button x:Name="CancelButton" Content="Cancel" IsCancel="True" MinHeight="38" Margin="4,0" Click="Cancel_Click"/>
+                <Button x:Name="ConfirmButton" Classes="primary" MinHeight="38" Margin="4,0" Click="Confirm_Click"/>
+            </UniformGrid>
+            <ScrollViewer x:Name="Body" Margin="0,8,0,0">
+                <TextBlock x:Name="BodyText" Classes="soft" TextWrapping="Wrap" LineHeight="20"/>
+            </ScrollViewer>
+        </DockPanel>
+    </LayoutTransformControl>
+</local:ChromeWindow>

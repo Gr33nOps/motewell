@@ -1,4 +1,5 @@
 using System.IO;
+using System.Runtime.Versioning;
 using Microsoft.Win32;
 
 namespace Motewell.Core;
@@ -127,7 +128,7 @@ public static class Winapp2Importer
         if (entry.DetectFiles.Count + entry.DetectKeys.Count + entry.SpecialDetects.Count == 0) return true;
 
         return entry.DetectFiles.Any(PathExists)
-            || entry.DetectKeys.Any(RegistryKeyExists)
+            || (OperatingSystem.IsWindows() && entry.DetectKeys.Any(RegistryKeyExists))
             || entry.SpecialDetects.Any(code => SpecialDetectPaths.TryGetValue(code, out var paths) && paths.Any(PathExists));
     }
 
@@ -160,6 +161,7 @@ public static class Winapp2Importer
         return false;
     }
 
+    [SupportedOSPlatform("windows")]
     private static bool RegistryKeyExists(string raw)
     {
         // "HKCU\Software\Vendor" or "HKCU\Software\Vendor|ValueName"

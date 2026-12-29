@@ -22,6 +22,9 @@ internal sealed class PlannedRule(CleaningRule rule)
 
     /// <summary>Folders that belong to a more specific target and are therefore not entered from a parent folder.</summary>
     public required IReadOnlySet<string> ForeignRoots { get; init; }
+
+    /// <summary>Linux only: what running programs have open. Windows guards open files itself.</summary>
+    public required IReadOnlySet<string> OpenPaths { get; init; }
 }
 
 /// <summary>
@@ -40,6 +43,17 @@ internal static partial class CleaningPlan
         var allRoots = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
         var owners = new Dictionary<string, CleaningRule>(StringComparer.OrdinalIgnoreCase);
 
+        IReadOnlySet<string> openPaths = new HashSet<string>();
+        if (!OperatingSystem.IsWindows())
+        {
+            openPaths = LinuxNative.ReadOpenPaths();
+            foreach (var mount in LinuxNative.ReadMounts())
+            {
+                ownRoots.Add(mount.Path);
+                allRoots.Add(mount.Path);
+            }
+        }
+
         var planned = new PlannedRule[rules.Count];
         Parallel.For(0, rules.Count, new ParallelOptions { CancellationToken = ct }, i =>
         {
@@ -47,7 +61,8 @@ internal static partial class CleaningPlan
             var plan = new PlannedRule(rule)
             {
                 RunningApps = RunningApps.Find(rule, runningProcesses),
-                ForeignRoots = IsCommunity(rule) ? allRoots : ownRoots
+                ForeignRoots = IsCommunity(rule) ? allRoots : ownRoots,
+                OpenPaths = openPaths
             };
             Resolve(plan, runningProcesses);
             planned[i] = plan;
@@ -108,7 +123,7 @@ internal static partial class CleaningPlan
 
             foreach (var match in Expand(target.Path))
             {
-                if (!PathGuard.TryResolveTarget(match, out var root, out var reason))
+                if (!PathGuard.TryResolveTarget(match, out var root, out var reason, searchOnly: target.Kind == TargetKind.ElectronCacheScan))
                 {
                     // A profile wildcard also matches folders like IndexedDB. Passing over those is expected, not news.
                     if (target.Kind != TargetKind.ElectronCacheScan || !target.Path.Contains('*')) AddNote(reason);
@@ -155,11 +170,28 @@ internal static partial class CleaningPlan
         foreach (var exclusion in rule.Exclusions)
         {
             foreach (var match in Expand(exclusion.Path))
-                plan.Exclusions.Add(new PlannedExclusion(WindowsNative.GetFinalPath(match) ?? match, exclusion.Pattern, exclusion.Recursive));
+                plan.Exclusions.Add(new PlannedExclusion(Machine.GetFinalPath(match) ?? match, exclusion.Pattern, exclusion.Recursive));
         }
 
         void AddFolder(PlannedFolder folder)
         {
+            if (plan.OpenPaths.Count > 0)
+            {
+                var inUse = plan.OpenPaths.Where(p => p.Length > folder.Root.Length && PathGuard.IsSameOrInside(p, folder.Root)).ToList();
+                if (inUse.Count > 0 && folder.MinAgeMinutes == 0)
+                {
+                    // A cache an app is working with, even if we do not know the app.
+                    AddNote($"Skipped while in use: {folder.Root}");
+                    return;
+                }
+                // In a shared temporary folder, everything next to an open file belongs to the same program.
+                foreach (var path in inUse)
+                {
+                    int end = path.IndexOf('/', folder.Root.Length + 1);
+                    var child = end < 0 ? path : path[..end];
+                    if (!plan.Exclusions.Any(e => e.Folder == child)) plan.Exclusions.Add(new PlannedExclusion(child, "*", true));
+                }
+            }
             // The same folder is often reachable twice, e.g. %TEMP% and %LOCALAPPDATA%\Temp.
             if (!plan.Folders.Any(f => f.Root.Equals(folder.Root, StringComparison.OrdinalIgnoreCase)
                 && (f.CoversWholeTree || (f.Recursive == folder.Recursive && (f.Patterns ?? []).SequenceEqual(folder.Patterns ?? [])))))
@@ -185,7 +217,7 @@ internal static partial class CleaningPlan
     internal static List<string> Expand(string rawPath)
     {
         if (string.IsNullOrWhiteSpace(rawPath)) return [];
-        var expanded = Environment.ExpandEnvironmentVariables(rawPath.Trim()).Replace("\"", string.Empty);
+        var expanded = (OperatingSystem.IsWindows() ? Environment.ExpandEnvironmentVariables(rawPath.Trim()) : LinuxNative.ExpandVariables(rawPath.Trim())).Replace("\"", string.Empty);
         // A relative value would be resolved against the current folder, which is never what a rule means.
         if (UnresolvedVariable().IsMatch(expanded) || !Path.IsPathFullyQualified(expanded)) return [];
 

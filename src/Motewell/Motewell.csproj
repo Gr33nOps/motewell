@@ -3,13 +3,9 @@
   <PropertyGroup>
     <OutputType>WinExe</OutputType>
     <TargetFramework>net10.0-windows</TargetFramework>
-    <Nullable>enable</Nullable>
-    <ImplicitUsings>enable</ImplicitUsings>
     <UseWPF>true</UseWPF>
     <AssemblyName>Motewell</AssemblyName>
     <RootNamespace>Motewell</RootNamespace>
-    <Version>1.5.2</Version>
-    <Product>Motewell</Product>
     <Description>Cleans storage, calms the CPU and frees RAM</Description>
     <ApplicationManifest>app.manifest</ApplicationManifest>
     <ApplicationIcon>Assets\Motewell.ico</ApplicationIcon>
@@ -17,15 +13,14 @@
     <PathMap>$(MSBuildProjectDirectory)=/Motewell</PathMap>
     <DebugType Condition="'$(Configuration)' == 'Release'">none</DebugType>
     <TreatWarningsAsErrors>true</TreatWarningsAsErrors>
-    <SatelliteResourceLanguages>en</SatelliteResourceLanguages>
   </PropertyGroup>
 
   <ItemGroup>
     <InternalsVisibleTo Include="Motewell.Tests" />
     <Resource Include="Assets\Motewell.ico" />
-    <!-- Compiled in so a lone Motewell.exe works. The copy next to a normal build is there to be edited. -->
-    <EmbeddedResource Include="rules.json" LogicalName="Motewell.rules.json" />
-    <None Update="rules.json" CopyToOutputDirectory="PreserveNewest" CopyToPublishDirectory="Never" />
+    <ProjectReference Include="..\Motewell.Core\Motewell.Core.csproj" />
+    <!-- The rules are compiled in. This copy next to a normal build is there to be edited. -->
+    <None Include="..\Motewell.Core\rules.json" Link="rules.json" CopyToOutputDirectory="PreserveNewest" CopyToPublishDirectory="Never" />
   </ItemGroup>
 
 </Project>

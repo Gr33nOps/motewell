@@ -2,7 +2,7 @@
 
 # Motewell
 
-Cleans caches and temporary files, frees memory and shows what keeps the CPU busy, on Windows 10 and 11 (64-bit). It works offline, shows what it found before it deletes anything, and leaves logins, history and documents alone.
+Cleans caches and temporary files, frees memory and shows what keeps the CPU busy, on Windows 10 and 11 and on Linux (64-bit). It works offline, shows what it found before it deletes anything, and leaves logins, history and documents alone.
 
 A mote is a speck of dust. Motewell shows how much of what fills your PC is only dust, and clears it away.
 
@@ -10,11 +10,22 @@ A mote is a speck of dust. Motewell shows how much of what fills your PC is only
 
 ## Download
 
-Get `Motewell.exe` from the [latest release](https://github.com/Gr33nOps/motewell/releases/latest). It is one file with nothing to install. It isn't code-signed, so SmartScreen may warn the first time; choose **More info**, then **Run anyway**.
+Motewell is one file with nothing to install. Get it from the [latest release](https://github.com/Gr33nOps/motewell/releases/latest).
+
+**Windows**: open `Motewell.exe`. It isn't code-signed, so SmartScreen may warn the first time; choose **More info**, then **Run anyway**.
+
+**Linux**: unpack `motewell-linux-x64.tar.gz` and open `motewell`, or in a terminal:
+
+```sh
+tar -xzf motewell-linux-x64.tar.gz
+./motewell
+```
+
+It needs a desktop on X11, or on Wayland with XWayland, and a distribution with glibc 2.34 or newer, such as Ubuntu 22.04, Debian 12 or Fedora 35. **Add to app menu** in the ⋯ menu makes it show up among your apps. Don't run it with sudo; it only cleans files that belong to you.
 
 ## Using it
 
-Open `Motewell.exe`. It shows three separate gauges: **Storage**, **CPU** and **RAM**. **Blue** means there is room to spare, **yellow** that it is getting full, and **red** that it is full. The lighter part on top is what the button below can deal with. A gray button means there is nothing to do. Click a gauge to see what is inside it, and press Esc or the arrow to go back.
+Motewell shows three separate gauges: **Storage**, **CPU** and **RAM**. **Blue** means there is room to spare, **yellow** that it is getting full, and **red** that it is full. The lighter part on top is what the button below can deal with. A gray button means there is nothing to do. Click a gauge to see what is inside it, and press Esc or the arrow to go back.
 
 ### Making it yours
 
@@ -66,6 +77,16 @@ Windows itself, services and other users' apps are shown as one row and are neve
 
 F5 scans again and Ctrl+F searches the storage list.
 
+### On Linux
+
+Storage works the same, with rules for Linux apps and the Trash in place of the Recycle Bin. A few things differ because the system does:
+
+- **RAM** has **Apps** in place of **Free**. Linux gives unused memory back by itself, so all that helps is ending an app that uses a lot.
+- **Slow down** and **Calm** keep an app to a quarter of the processor cores instead of lowering its priority, which Linux wouldn't let Motewell undo.
+- On Wayland, Motewell can't tell which app you are using, so **Calm** opens the list and lets you choose.
+- The X ends an app, after a confirmation.
+- Winapp2.ini, **Free RAM after cleaning** and **Run as administrator** are for Windows only.
+
 ## With AI apps
 
 Claude, Codex, Antigravity and similar apps can work for hours in the background while looking idle, so Motewell stays out of their way:
@@ -95,6 +116,8 @@ These limits also apply to your own folders and to imported rules.
 .\Motewell.exe --help
 ```
 
+On Linux it is `./motewell` with the same options, except `--free-memory`.
+
 Add `--out report.txt` to write the report to a file. `--clean-safe` never touches optional items or anything you unticked in the window.
 
 | Exit code | Meaning |
@@ -111,24 +134,28 @@ In PowerShell 7, use `--out` or a pipe rather than `>`. PowerShell doesn't wait 
 Needs the .NET 10 SDK.
 
 ```powershell
-dotnet test
-dotnet build src/Motewell/Motewell.csproj -c Release
+dotnet run --project src/Motewell.Desktop
+dotnet test tests/Motewell.Desktop.Tests  # the window, on either system
+dotnet test tests/Motewell.Tests          # on Windows
+dotnet test tests/Motewell.Linux.Tests    # on Linux
 ```
 
-To make one `Motewell.exe` that runs on PCs without .NET installed:
+To make the single file that runs without .NET, build on the system it is for:
 
 ```powershell
-dotnet publish src/Motewell/Motewell.csproj -p:PublishProfile=portable
+dotnet publish src/Motewell.Desktop -p:PublishProfile=portable -r win-x64 -o publish    # or linux-x64
 ```
 
-The result is `publish\Motewell.exe`, about 60 MB.
+This compiles to machine code. On Windows it needs Visual Studio or its Build Tools with **Desktop development with C++**, on Linux `clang` and `zlib1g-dev`. The result is about 30 MB.
+
+`src/Motewell.Core` holds everything without a window and `src/Motewell.Desktop` the window. `src/Motewell` is the Windows-only window used up to version 1.5.2.
 
 ## Rules and settings
 
-The rules are in `src/Motewell/rules.json` and are compiled into the program. A `rules.json` placed next to the exe replaces them. If that file can't be read, Motewell says so and uses the compiled-in rules.
+The rules are in `src/Motewell.Core/rules.json` and `rules.linux.json` and are compiled into the program. A `rules.json` placed next to the program replaces them. If that file can't be read, Motewell says so and uses the compiled-in rules.
 
-Settings and the imported Winapp2.ini are in `%LOCALAPPDATA%\Motewell`. Delete that folder to reset everything.
+Settings are in `%LOCALAPPDATA%\Motewell`, together with the imported Winapp2.ini, and on Linux in `~/.config/motewell`. Delete that folder to reset everything. The program unpacks its two drawing libraries into `%LOCALAPPDATA%\Motewell\lib` or `~/.cache/motewell/lib`.
 
 ## License
 
-[MIT](LICENSE)
+[MIT](LICENSE). The components it is built with are listed in [THIRD-PARTY-NOTICES.txt](THIRD-PARTY-NOTICES.txt).

@@ -1,0 +1,64 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <!-- The window for Windows and Linux. With arguments it is the command line. -->
+  <PropertyGroup>
+    <OutputType>WinExe</OutputType>
+    <TargetFramework>net10.0</TargetFramework>
+    <AssemblyName>motewell</AssemblyName>
+    <RootNamespace>Motewell</RootNamespace>
+    <AssemblyTitle>Motewell</AssemblyTitle>
+    <Company>Motewell</Company>
+    <Description>Cleans storage, calms the CPU and frees RAM</Description>
+    <ApplicationManifest>..\Motewell\app.manifest</ApplicationManifest>
+    <ApplicationIcon>..\Motewell\Assets\Motewell.ico</ApplicationIcon>
+    <AllowUnsafeBlocks>true</AllowUnsafeBlocks>
+    <PathMap>$(MSBuildProjectDirectory)=/Motewell.Desktop</PathMap>
+    <DebugType Condition="'$(Configuration)' == 'Release'">none</DebugType>
+    <IsAotCompatible>true</IsAotCompatible>
+    <TreatWarningsAsErrors>true</TreatWarningsAsErrors>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <InternalsVisibleTo Include="Motewell.Desktop.Tests" />
+    <AvaloniaResource Include="Assets\**" />
+    <PackageReference Include="Avalonia.Desktop" Version="12.2.2" />
+    <PackageReference Include="Avalonia.Themes.Simple" Version="12.2.2" />
+    <PackageReference Include="Avalonia.Fonts.Inter" Version="12.2.2" />
+    <ProjectReference Include="..\Motewell.Core\Motewell.Core.csproj" />
+  </ItemGroup>
+
+  <!-- 10.0.9, which this SDK brings, has a known flaw (CVE-2026-111497). -->
+  <Target Name="UsePatchedRuntime" BeforeTargets="ProcessFrameworkReferences">
+    <PropertyGroup>
+      <PatchedRuntime>10.0.16</PatchedRuntime>
+    </PropertyGroup>
+    <ItemGroup>
+      <KnownILCompilerPack Condition="'%(TargetFramework)' == 'net10.0' and $([MSBuild]::VersionLessThan('%(ILCompilerPackVersion)', '$(PatchedRuntime)'))" ILCompilerPackVersion="$(PatchedRuntime)" />
+      <KnownFrameworkReference Condition="'%(KnownFrameworkReference.TargetFramework)' == 'net10.0' and '%(KnownFrameworkReference.Identity)' == 'Microsoft.NETCore.App' and $([MSBuild]::VersionLessThan('%(KnownFrameworkReference.LatestRuntimeFrameworkVersion)', '$(PatchedRuntime)'))" LatestRuntimeFrameworkVersion="$(PatchedRuntime)" />
+    </ItemGroup>
+  </Target>
+
+  <!-- The native build is one file: the drawing libraries travel inside it, see NativeLibraries.cs. -->
+  <Target Name="PackNativeLibraries" Condition="'$(PublishAot)' == 'true' and '$(RuntimeIdentifier)' != ''" DependsOnTargets="ResolvePackageAssets" BeforeTargets="AssignTargetPaths">
+    <PropertyGroup>
+      <NativeFolder>$(MSBuildProjectDirectory)\$(IntermediateOutputPath)native</NativeFolder>
+    </PropertyGroup>
+    <ItemGroup>
+      <PackedLibrary Include="@(NativeCopyLocalItems)" Condition="$([System.String]::Copy('%(Filename)').StartsWith('libSkiaSharp')) or $([System.String]::Copy('%(Filename)').StartsWith('libHarfBuzzSharp'))" />
+      <PackedLibrary Remove="@(PackedLibrary)" Condition="'%(Extension)' == '.pdb'" />
+    </ItemGroup>
+    <Error Condition="'@(PackedLibrary->Count())' != '2'" Text="Expected the Skia and HarfBuzz libraries, found: @(PackedLibrary)" />
+    <RemoveDir Directories="$(NativeFolder)" />
+    <Copy SourceFiles="@(PackedLibrary)" DestinationFolder="$(NativeFolder)" />
+    <ZipDirectory SourceDirectory="$(NativeFolder)" DestinationFile="$(NativeFolder).zip" Overwrite="true" />
+    <ItemGroup>
+      <EmbeddedResource Include="$(NativeFolder).zip" LogicalName="Motewell.native.zip" />
+    </ItemGroup>
+  </Target>
+  <Target Name="PublishOneFile" Condition="'$(PublishAot)' == 'true'" AfterTargets="ComputeResolvedFilesToPublishList">
+    <ItemGroup>
+      <ResolvedFileToPublish Remove="@(NativeCopyLocalItems)" />
+    </ItemGroup>
+  </Target>
+
+</Project>

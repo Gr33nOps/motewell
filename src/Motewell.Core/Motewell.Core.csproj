@@ -1,0 +1,25 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <!-- Everything without a window. Runs on Windows and Linux. -->
+  <PropertyGroup>
+    <TargetFramework>net10.0</TargetFramework>
+    <AllowUnsafeBlocks>true</AllowUnsafeBlocks>
+    <RootNamespace>Motewell.Core</RootNamespace>
+    <PathMap>$(MSBuildProjectDirectory)=/Motewell.Core</PathMap>
+    <DebugType Condition="'$(Configuration)' == 'Release'">none</DebugType>
+    <IsAotCompatible>true</IsAotCompatible>
+    <TreatWarningsAsErrors>true</TreatWarningsAsErrors>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <InternalsVisibleTo Include="Motewell" />
+    <InternalsVisibleTo Include="Motewell.Tests" />
+    <InternalsVisibleTo Include="Motewell.Linux.Tests" />
+    <InternalsVisibleTo Include="motewell" />
+    <InternalsVisibleTo Include="Motewell.Desktop.Tests" />
+    <!-- Compiled in so a lone program file works. -->
+    <EmbeddedResource Include="rules.json" LogicalName="Motewell.rules.json" />
+    <EmbeddedResource Include="rules.linux.json" LogicalName="Motewell.rules.linux.json" />
+  </ItemGroup>
+
+</Project>

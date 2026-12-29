@@ -57,9 +57,9 @@ public static class PathGuard
     /// <summary>Cache folders, relative to a Chromium/Electron profile, that the app rebuilds by itself.</summary>
     public static readonly string[] SafeElectronCacheRelPaths =
     [
-        @"Cache\Cache_Data", "Cache", "Code Cache", "GPUCache", "GrShaderCache", "ShaderCache",
+        Machine.Local(@"Cache\Cache_Data"), "Cache", "Code Cache", "GPUCache", "GrShaderCache", "ShaderCache",
         "GraphiteDawnCache", "DawnCache", "DawnGraphiteCache", "DawnWebGPUCache", "GPUPersistentCache",
-        @"Crashpad\reports", "Crash Reports", "logs", "CachedData", "CachedExtensions", "CachedExtensionVSIXs"
+        Machine.Local(@"Crashpad\reports"), "Crash Reports", "logs", "CachedData", "CachedExtensions", "CachedExtensionVSIXs"
     ];
 
     /// <summary>
@@ -67,7 +67,7 @@ public static class PathGuard
     /// "Service Worker\ScriptCache" is deliberately absent: its entries are referenced by "Service Worker\Database",
     /// and removing one without the other leaves broken service worker registrations behind.
     /// </summary>
-    public static readonly string[] ClosedAppOnlyRelPaths = [@"Service Worker\CacheStorage", "blob_storage"];
+    public static readonly string[] ClosedAppOnlyRelPaths = [Machine.Local(@"Service Worker\CacheStorage"), "blob_storage"];
 
     private static readonly Locations Known = Locations.Discover();
 
@@ -76,6 +76,7 @@ public static class PathGuard
 
     public static string StripExtendedPrefix(string path)
     {
+        if (!OperatingSystem.IsWindows()) return path;
         if (path.StartsWith(@"\\?\UNC\", StringComparison.OrdinalIgnoreCase)) return @"\\" + path[8..];
         return path.StartsWith(@"\\?\", StringComparison.Ordinal) || path.StartsWith(@"\\.\", StringComparison.Ordinal) ? path[4..] : path;
     }
@@ -86,7 +87,7 @@ public static class PathGuard
     /// </summary>
     public static string ToExtended(string normalizedPath)
     {
-        if (normalizedPath.StartsWith(@"\\?\", StringComparison.Ordinal)) return normalizedPath;
+        if (!OperatingSystem.IsWindows() || normalizedPath.StartsWith(@"\\?\", StringComparison.Ordinal)) return normalizedPath;
         return normalizedPath.StartsWith(@"\\", StringComparison.Ordinal)
             ? @"\\?\UNC\" + normalizedPath[2..]
             : @"\\?\" + normalizedPath;
@@ -115,7 +116,8 @@ public static class PathGuard
     /// Validates a target and returns its real location, with 8.3 names, SUBST drives and relocated profiles resolved.
     /// Two spellings of one folder therefore always resolve to the same string.
     /// </summary>
-    public static bool TryResolveTarget(string path, out string realPath, out string? reason)
+    /// <param name="searchOnly">The folder is only searched for caches, each of which is checked on its own.</param>
+    public static bool TryResolveTarget(string path, out string realPath, out string? reason, bool searchOnly = false)
     {
         realPath = string.Empty;
         if (string.IsNullOrWhiteSpace(path))
@@ -140,7 +142,7 @@ public static class PathGuard
             return false;
         }
 
-        reason = FindBlockReason(full);
+        reason = FindBlockReason(full, searchOnly);
         if (reason is not null) return false;
 
         for (var dir = full; dir is not null; dir = Path.GetDirectoryName(dir))
@@ -153,13 +155,13 @@ public static class PathGuard
             }
         }
 
-        realPath = WindowsNative.GetFinalPath(full) ?? full;
+        realPath = Machine.GetFinalPath(full) ?? full;
         if (!realPath.Equals(full, StringComparison.OrdinalIgnoreCase))
-            reason = FindBlockReason(realPath);
+            reason = FindBlockReason(realPath, searchOnly);
         return reason is null;
     }
 
-    private static string? FindBlockReason(string full)
+    private static string? FindBlockReason(string full, bool searchOnly)
     {
         var root = Path.GetPathRoot(full);
         if (string.IsNullOrEmpty(root) || Path.TrimEndingDirectorySeparator(root).Equals(Path.TrimEndingDirectorySeparator(full), StringComparison.OrdinalIgnoreCase))
@@ -187,6 +189,9 @@ public static class PathGuard
                 return $"Refused: {full} is an application's main folder";
         }
 
+        if (!searchOnly && Path.GetDirectoryName(full) is { } container && Known.AppContainers.Contains(container))
+            return $"Refused: {full} is an application's main folder";
+
         foreach (var windows in Known.WindowsFolders)
         {
             if (IsSameOrInside(full, windows) && !CleanableWindowsFolders.Any(c => IsSameOrInside(full, Path.Combine(windows, c))))
@@ -199,12 +204,38 @@ public static class PathGuard
                 return "Refused: another user's profile";
         }
 
+        if (!OperatingSystem.IsWindows() && FindLinuxBlockReason(full) is { } linux) return linux;
+
         var segments = full[root.Length..].Split(Path.DirectorySeparatorChar, StringSplitOptions.RemoveEmptyEntries);
         if (segments.Length > 0 && ForbiddenRootFolders.Contains(segments[0]))
             return $"Refused: {segments[0]} is a system folder";
         var forbidden = segments.FirstOrDefault(ForbiddenTargetSegments.Contains);
         return forbidden is null ? null : $"Refused: \"{forbidden}\" holds app data, not cache";
     }
+
+    /// <summary>
+    /// Outside the user's own folder only the shared temporary folders and data drives are open to cleaning.
+    /// Everything else belongs to the system or its package manager.
+    /// </summary>
+    private static string? FindLinuxBlockReason(string full)
+    {
+        if (SharedTemporaryFolders.Any(t => IsSameOrInside(full, t))) return null;
+        if (LinuxNative.ReadMounts().Any(m => m.Path == full)) return "Refused: a whole drive or share cannot be cleaned";
+        if (Known.Profiles.Any(p => IsSameOrInside(full, p))) return null;
+
+        var parts = full.Split('/', StringSplitOptions.RemoveEmptyEntries);
+        bool isDataDrive = parts.Length > 2 && (parts[0] is "mnt" or "media" || (parts.Length > 3 && parts[0] == "run" && parts[1] == "media"));
+        bool isOwnTopFolder = parts.Length > 1 && !LinuxSystemFolders.Contains(parts[0]);
+        return isDataDrive || isOwnTopFolder ? null : $"Refused: {full} belongs to the system";
+    }
+
+    private static readonly string[] SharedTemporaryFolders = ["/tmp", "/var/tmp"];
+
+    private static readonly HashSet<string> LinuxSystemFolders =
+    [
+        "bin", "boot", "dev", "efi", "etc", "gnu", "home", "lib", "lib32", "lib64", "libx32", "lost+found", "media", "mnt", "nix", "opt",
+        "ostree", "proc", "root", "run", "sbin", "snap", "srv", "sys", "sysroot", "usr", "var"
+    ];
 
     /// <summary>Both arguments must already be normalized.</summary>
     public static bool IsSameOrInside(string path, string folder)
@@ -240,6 +271,9 @@ public static class PathGuard
         /// <summary>Nothing at or below these may be cleaned.</summary>
         public HashSet<string> BlockedTrees { get; } = new(StringComparer.OrdinalIgnoreCase);
         /// <summary>Direct children may not be cleaned, deeper folders may.</summary>
+        /// <summary>Linux: an app's own folder in here holds its settings, and its caches too. It may be searched, never cleaned.</summary>
+        public HashSet<string> AppContainers { get; } = new(StringComparer.OrdinalIgnoreCase);
+
         public HashSet<string> BlockedParents { get; } = new(StringComparer.OrdinalIgnoreCase);
         public HashSet<string> WindowsFolders { get; } = new(StringComparer.OrdinalIgnoreCase);
         public HashSet<string> UsersRoots { get; } = new(StringComparer.OrdinalIgnoreCase);
@@ -309,12 +343,37 @@ public static class PathGuard
                 Add(k.Blocked, f);
                 Add(k.BlockedParents, f);
             }
+            if (!OperatingSystem.IsWindows())
+            {
+                AddLinux(k, profile);
+                return k;
+            }
             Add(k.BlockedParents, Under(local, "Packages"));
             Add(k.BlockedParents, Under(local, "Programs"));
             return k;
         }
 
-        private static string? Under(string parent, string child) => string.IsNullOrEmpty(parent) ? null : Path.Combine(parent, child);
+        private static void AddLinux(Locations k, string profile)
+        {
+            string cache = LinuxNative.Variable("XDG_CACHE_HOME")!, config = LinuxNative.Variable("XDG_CONFIG_HOME")!, data = LinuxNative.Variable("XDG_DATA_HOME")!, state = LinuxNative.Variable("XDG_STATE_HOME")!;
+            Add(k.UsersRoots, "/home");
+            foreach (var folder in new[] { cache, config, data, state }) Add(k.Blocked, folder);
+            foreach (var name in new[] { ".cache", ".config", ".local", ".local/bin", ".local/share", ".local/state", ".var", ".var/app", "snap", "bin", "Templates", "Public" })
+                Add(k.Blocked, Under(profile, name));
+            // Direct children are an app's settings or data. Caches lie deeper.
+            foreach (var folder in new[] { config, data, state, Under(profile, ".config"), Under(profile, ".local/share"), Under(profile, ".local/state"), Under(profile, ".var/app"), Under(profile, "snap") })
+                Add(k.AppContainers, folder);
+            foreach (var tree in new[]
+            {
+                ".pki", ".password-store", ".mozilla", ".thunderbird", ".local/bin", ".local/share/keyrings", ".local/share/kwalletd",
+                ".local/share/applications", ".local/share/fonts", ".local/share/icons", ".local/share/Trash", ".config/systemd", ".config/autostart"
+            })
+                Add(k.BlockedTrees, Under(profile, tree));
+            Add(k.BlockedTrees, Under(data, "keyrings"));
+            Add(k.BlockedTrees, Under(data, "Trash"));
+        }
+
+        private static string? Under(string parent, string child) => string.IsNullOrEmpty(parent) ? null : Path.Combine(parent, Machine.Local(child));
 
         private static void Add(HashSet<string> set, string? path)
         {
@@ -324,7 +383,7 @@ public static class PathGuard
                 var full = Normalize(path);
                 if (Path.GetPathRoot(full) == full) return;
                 set.Add(full);
-                if (WindowsNative.GetFinalPath(full) is { } real) set.Add(real);
+                if (Machine.GetFinalPath(full) is { } real) set.Add(real);
             }
             catch { /* a malformed variable protects nothing */ }
         }

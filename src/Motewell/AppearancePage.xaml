@@ -1,7 +1,7 @@
 <UserControl x:Class="Motewell.AppearancePage"
              xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
              xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
-             xmlns:local="clr-namespace:Motewell" xmlns:core="clr-namespace:Motewell.Core" Background="{DynamicResource Bg}">
+             xmlns:local="clr-namespace:Motewell" xmlns:core="clr-namespace:Motewell.Core;assembly=Motewell.Core" Background="{DynamicResource Bg}">
     <UserControl.Resources>
         <Style x:Key="Head" TargetType="TextBlock">
             <Setter Property="Foreground" Value="{DynamicResource TextSoft}"/>

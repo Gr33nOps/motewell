@@ -1,0 +1,63 @@
+<UserControl x:Class="Motewell.AppsPage"
+             xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:local="clr-namespace:Motewell" Background="{DynamicResource Bg}">
+    <UserControl.Styles>
+        <Style Selector="Border.row">
+            <Setter Property="Background" Value="Transparent"/>
+            <Setter Property="CornerRadius" Value="{DynamicResource Corner}"/>
+        </Style>
+        <Style Selector="Border.row:pointerover"><Setter Property="Background" Value="{DynamicResource Track}"/></Style>
+        <!-- Transparent, not gone: the row keeps its height and columns. -->
+        <Style Selector="Button.none">
+            <Setter Property="Opacity" Value="0"/>
+            <Setter Property="IsHitTestVisible" Value="False"/>
+            <Setter Property="Focusable" Value="False"/>
+            <Setter Property="AutomationProperties.AccessibilityView" Value="Raw"/>
+        </Style>
+        <Style Selector="Button.slowed">
+            <Setter Property="Foreground" Value="{DynamicResource Accent}"/>
+            <Setter Property="FontWeight" Value="SemiBold"/>
+        </Style>
+        <Style Selector="Button.stayed"><Setter Property="Foreground" Value="{DynamicResource Warning}"/></Style>
+    </UserControl.Styles>
+
+    <DockPanel>
+        <Grid x:Name="Actions" DockPanel.Dock="Bottom" Margin="20,10,20,0" ColumnDefinitions="Auto,*">
+            <Button x:Name="MoreButton" Classes="quiet icon" Width="42" Height="42" Margin="0,0,8,0" ToolTip.Tip="Options" AutomationProperties.Name="Options">
+                <local:Glyph Kind="More"/>
+                <Button.Flyout>
+                    <MenuFlyout Placement="TopEdgeAlignedLeft">
+                        <MenuItem x:Name="CacheItem" Header="Clear file cache too" ToggleType="CheckBox" ToolTip.ShowOnDisabled="True"/>
+                        <MenuItem x:Name="NormalItem" Header="All back to normal speed" Icon="Undo" Click="Normal_Click"/>
+                    </MenuFlyout>
+                </Button.Flyout>
+            </Button>
+            <Button x:Name="ActionButton" Grid.Column="1" Height="42" FontSize="14" Click="Action_Click"/>
+        </Grid>
+        <ItemsControl x:Name="AppsList" Theme="{StaticResource LongList}">
+            <ItemsControl.ItemTemplate>
+                <DataTemplate x:DataType="local:AppRowVm">
+                    <Border Classes="row" Margin="10,0" Padding="8,6" ToolTip.Tip="{Binding ToolTip}">
+                        <Grid ColumnDefinitions="36,*,Auto,Auto,34">
+                            <Image Source="{Binding Icon}" Width="24" Height="24" HorizontalAlignment="Left" RenderOptions.BitmapInterpolationMode="HighQuality"/>
+                            <Border Width="24" Height="24" CornerRadius="{DynamicResource CornerSmall}" Background="{DynamicResource Fill}" HorizontalAlignment="Left" IsVisible="{Binding !HasIcon}">
+                                <Panel>
+                                    <TextBlock Text="{Binding Initial}" FontSize="12" FontWeight="SemiBold" Foreground="{DynamicResource OnAccent}" HorizontalAlignment="Center" VerticalAlignment="Center" IsVisible="{Binding ShowsLetter}"/>
+                                    <local:Glyph Kind="Computer" Foreground="{DynamicResource OnAccent}" IsVisible="{Binding IsWindows}"/>
+                                </Panel>
+                            </Border>
+                            <StackPanel Grid.Column="1" VerticalAlignment="Center">
+                                <TextBlock Text="{Binding Name}" TextTrimming="CharacterEllipsis"/>
+                                <ProgressBar Value="{Binding Share, Mode=OneWay}" Height="3" Margin="0,4,0,0" Background="Transparent" AutomationProperties.Name="{Binding Name}"/>
+                            </StackPanel>
+                            <TextBlock Grid.Column="2" Classes="number" Text="{Binding AmountText}" MinWidth="58" TextAlignment="Right" Margin="8,0,4,0" VerticalAlignment="Center" FontWeight="SemiBold"/>
+                            <Border Grid.Column="3" IsVisible="{Binding IsCpu}"><Button Content="{Binding SpeedAction}" Classes="quiet" Classes.none="{Binding IsWindows}" Classes.slowed="{Binding IsSlowed}" FontSize="12" Width="74" Padding="4" Click="Speed_Click" AutomationProperties.Name="{Binding SpeedLabel}"/></Border>
+                            <Button Grid.Column="4" Classes="quiet icon" Classes.none="{Binding IsWindows}" Classes.stayed="{Binding StayedOpen}" Width="30" Height="30" HorizontalAlignment="Right" IsEnabled="{Binding CanClose}" Click="Close_Click" AutomationProperties.Name="{Binding CloseLabel}" ToolTip.Tip="{Binding CloseLabel}"><local:Glyph Kind="Close" Size="11"/></Button>
+                        </Grid>
+                    </Border>
+                </DataTemplate>
+            </ItemsControl.ItemTemplate>
+        </ItemsControl>
+    </DockPanel>
+</UserControl>

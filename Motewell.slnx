@@ -1,8 +1,12 @@
 <Solution>
   <Folder Name="/src/">
+    <Project Path="src/Motewell.Core/Motewell.Core.csproj" />
+    <Project Path="src/Motewell.Desktop/Motewell.Desktop.csproj" />
     <Project Path="src/Motewell/Motewell.csproj" />
   </Folder>
   <Folder Name="/tests/">
     <Project Path="tests/Motewell.Tests/Motewell.Tests.csproj" />
+    <Project Path="tests/Motewell.Desktop.Tests/Motewell.Desktop.Tests.csproj" />
+    <Project Path="tests/Motewell.Linux.Tests/Motewell.Linux.Tests.csproj" />
   </Folder>
 </Solution>

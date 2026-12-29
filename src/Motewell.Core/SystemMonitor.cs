@@ -6,7 +6,11 @@ namespace Motewell.Core;
 /// <summary>All processes of one program, the way people think of "Chrome".</summary>
 public sealed record AppUsage(string Id, string Name, IReadOnlyList<ProcessKey> Processes, long MemoryBytes, double CpuPercent, bool IsWindows, bool HasWindow, bool IsInFront);
 
-public sealed record SystemSnapshot(MemoryStatus Memory, double CpuPercent, int ProcessCount, IReadOnlyList<AppUsage> Apps);
+public sealed record SystemSnapshot(MemoryStatus Memory, double CpuPercent, int ProcessCount, IReadOnlyList<AppUsage> Apps)
+{
+    /// <summary>False where the system does not tell which app is being used, so none may be picked automatically.</summary>
+    public bool KnowsFront { get; init; } = true;
+}
 
 /// <summary>Measures memory and processor use. Processor use is an average since the previous call.</summary>
 public sealed class SystemMonitor
@@ -23,6 +27,7 @@ public sealed class SystemMonitor
 
     private static int GetOwnSession()
     {
+        if (!OperatingSystem.IsWindows()) return LinuxNative.UserId;
         using var self = Process.GetCurrentProcess();
         return self.SessionId;
     }
@@ -30,31 +35,35 @@ public sealed class SystemMonitor
     /// <summary>Only the two totals, for the side panel. Keeps its own average, separate from <see cref="Read"/>.</summary>
     public (MemoryStatus Memory, double CpuPercent) ReadTotals()
     {
-        var now = ProcessNative.ReadCpuTimes();
+        var now = Machine.ReadCpuTimes();
         var cpu = Percent(now.Busy - _previousTotals.Busy, now.Total - _previousTotals.Total);
         _previousTotals = now;
-        return (ProcessNative.ReadMemory(), cpu);
+        return (Machine.ReadMemory(), cpu);
     }
 
     public SystemSnapshot Read()
     {
-        var times = ProcessNative.ReadCpuTimes();
-        var processes = ProcessNative.ReadProcesses();
+        var times = Machine.ReadCpuTimes();
+        var processes = Machine.ReadProcesses();
         long elapsed = times.Total - _previousTimes.Total;
         var cpu = Percent(times.Busy - _previousTimes.Busy, elapsed);
 
         foreach (var gone in _paths.Keys.Except(processes.Select(p => p.Key)).ToList()) _paths.Remove(gone);
+        var byId = OperatingSystem.IsWindows() ? [] : processes.ToDictionary(p => p.Key.Id);
+        var ancestors = LinuxProcesses.Ancestors(Environment.ProcessId, byId);
         foreach (var process in processes)
         {
-            if (!_paths.ContainsKey(process.Key)) _paths[process.Key] = ProcessNative.GetPath(process.Key);
+            if (!_paths.ContainsKey(process.Key)) _paths[process.Key] = OperatingSystem.IsWindows() ? ProcessNative.GetPath(process.Key) : LinuxProcesses.GetAppPath(process, byId, ancestors);
         }
 
-        var windows = ProcessNative.ReadWindows().ConvertAll(w => w.ProcessId);
-        var apps = Group(processes, _previousCpu, elapsed, key => _paths[key], NameOf, windows, OwnSession, Environment.ProcessId);
+        var windows = OperatingSystem.IsWindows() ? ProcessNative.ReadWindows().ConvertAll(w => w.ProcessId) : LinuxWindows.Read();
+        // An app in a container may report an id that means nothing outside of it.
+        bool knowsFront = OperatingSystem.IsWindows() || (windows is not null && windows.FirstOrDefault(id => id != Environment.ProcessId) is var front && (front == 0 ? windows.All(id => id == Environment.ProcessId) : byId.ContainsKey(front)));
+        var apps = Group(processes, _previousCpu, elapsed, key => _paths[key], NameOf, windows ?? [], OwnSession, Environment.ProcessId);
 
         _previousTimes = times;
         _previousCpu = processes.ToDictionary(p => p.Key, p => p.CpuTicks);
-        return new SystemSnapshot(ProcessNative.ReadMemory(), cpu, processes.Count, apps);
+        return new SystemSnapshot(Machine.ReadMemory(), cpu, processes.Count, apps) { KnowsFront = knowsFront };
     }
 
     private static double Percent(long part, long whole) => whole <= 0 ? 0 : Math.Clamp(100.0 * part / whole, 0, 100);
@@ -77,7 +86,7 @@ public sealed class SystemMonitor
             bool isWindows = group.Key == WindowsId;
             apps.Add(new AppUsage(
                 group.Key,
-                isWindows ? "Windows and services" : nameOf(group.Key),
+                isWindows ? OperatingSystem.IsWindows() ? "Windows and services" : "System" : nameOf(group.Key),
                 members.ConvertAll(p => p.Key),
                 members.Sum(p => p.PrivateWorkingSet),
                 Percent(ticks, elapsed),
@@ -93,11 +102,12 @@ public sealed class SystemMonitor
     /// see its path counts as Windows, which Motewell shows but never touches.
     /// </summary>
     private static string AppId(ProcessSample process, string? path, int ownSession) =>
-        process.SessionId != ownSession || path is null || path.StartsWith(WindowsFolder, StringComparison.OrdinalIgnoreCase) ? WindowsId : path;
+        process.SessionId != ownSession || path is null || (OperatingSystem.IsWindows() && path.StartsWith(WindowsFolder, StringComparison.OrdinalIgnoreCase)) ? WindowsId : path;
 
     private string NameOf(string path)
     {
         if (_names.TryGetValue(path, out var known)) return known;
+        if (!OperatingSystem.IsWindows()) return _names[path] = LinuxApps.Find(path)?.Name ?? Path.GetFileName(path);
         string? name = null;
         try { name = FileVersionInfo.GetVersionInfo(path).FileDescription?.Trim(); }
         catch (Exception ex) when (ex is IOException or UnauthorizedAccessException or ArgumentException) { }

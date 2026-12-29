@@ -1,4 +1,5 @@
 using System.Runtime.InteropServices;
+using System.Runtime.Versioning;
 using System.Security.Principal;
 using System.Text;
 using Microsoft.Win32.SafeHandles;
@@ -8,7 +9,7 @@ namespace Motewell.Core;
 /// <summary>A process as Windows identifies it. Ids are reused, so the start time belongs to the identity.</summary>
 public readonly record struct ProcessKey(int Id, long StartTime);
 
-public sealed record ProcessSample(ProcessKey Key, string Name, int SessionId, long PrivateWorkingSet, long CpuTicks);
+public sealed record ProcessSample(ProcessKey Key, string Name, int SessionId, long PrivateWorkingSet, long CpuTicks, int ParentId = 0);
 
 public readonly record struct MemoryStatus(long TotalBytes, long AvailableBytes)
 {
@@ -19,6 +20,7 @@ public readonly record struct MemoryStatus(long TotalBytes, long AvailableBytes)
 public sealed record PageFile(string Drive, long TotalBytes, long UsedBytes);
 
 /// <summary>Windows calls for reading and adjusting running processes and memory.</summary>
+[SupportedOSPlatform("windows")]
 internal static class ProcessNative
 {
     internal const uint QueryLimited = 0x1000, SetQuota = 0x0100, SetInformation = 0x0200, Terminate = 0x0001, Synchronize = 0x00100000;

@@ -1,0 +1,195 @@
+<local:ChromeWindow x:Class="Motewell.MainWindow"
+        xmlns="https://github.com/avaloniaui"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        xmlns:local="clr-namespace:Motewell"
+        Title="Motewell" Icon="/Assets/Motewell.png" WindowStartupLocation="CenterScreen">
+    <Window.Resources>
+        <!-- Wide fonts and narrow columns still have to fit. -->
+        <DataTemplate x:Key="Shrink" x:DataType="x:String"><Viewbox StretchDirection="DownOnly"><TextBlock Text="{Binding}"/></Viewbox></DataTemplate>
+    </Window.Resources>
+    <Window.Styles>
+        <Style Selector="Border.row">
+            <Setter Property="Background" Value="Transparent"/>
+            <Setter Property="CornerRadius" Value="{DynamicResource Corner}"/>
+        </Style>
+        <Style Selector="Border.row:pointerover"><Setter Property="Background" Value="{DynamicResource Track}"/></Style>
+        <Style Selector="StackPanel.drive">
+            <Style Selector="^ TextBlock.free"><Setter Property="Foreground" Value="{DynamicResource TextSoft}"/></Style>
+            <Style Selector="^.warning ProgressBar"><Setter Property="Foreground" Value="{DynamicResource FillWarning}"/></Style>
+            <Style Selector="^.warning TextBlock.free"><Setter Property="Foreground" Value="{DynamicResource Warning}"/></Style>
+            <Style Selector="^.critical ProgressBar"><Setter Property="Foreground" Value="{DynamicResource FillCritical}"/></Style>
+            <Style Selector="^.critical TextBlock.free"><Setter Property="Foreground" Value="{DynamicResource Critical}"/></Style>
+        </Style>
+    </Window.Styles>
+
+    <LayoutTransformControl LayoutTransform="{DynamicResource Scale}">
+        <Grid RowDefinitions="42,*,40">
+            <DockPanel Margin="8,4,4,0">
+                <Button x:Name="CloseButton" DockPanel.Dock="Right" Classes="quiet icon caption" Click="CloseWindow_Click" AutomationProperties.Name="Close"><local:Glyph Kind="Close" Size="11"/></Button>
+                <Button DockPanel.Dock="Right" Classes="quiet icon caption" Click="Minimize_Click" AutomationProperties.Name="Minimize"><local:Glyph Kind="Minimize" Size="11"/></Button>
+                <Panel Width="34">
+                    <Button x:Name="MenuButton" Classes="quiet icon" ToolTip.Tip="Menu" AutomationProperties.Name="Menu">
+                        <local:Glyph Kind="More"/>
+                        <Button.Flyout>
+                            <MenuFlyout Placement="BottomEdgeAlignedLeft">
+                                <MenuItem x:Name="AppearanceItem" Header="Appearance" Icon="Palette" Click="Appearance_Click"/>
+                                <MenuItem x:Name="AddFolderItem" Header="Add a folder" Icon="Folder" Click="AddFolder_Click"/>
+                                <MenuItem x:Name="ImportItem" Header="Import Winapp2.ini" Icon="Download" Click="ImportWinapp2_Click"/>
+                                <MenuItem x:Name="RemoveImportItem" Header="Remove imported rules" Icon="Trash" Click="RemoveWinapp2_Click"/>
+                                <MenuItem x:Name="FreeMemoryItem" Header="Free RAM after cleaning" ToggleType="CheckBox"/>
+                                <MenuItem x:Name="ShortcutItem" Header="Desktop shortcut" Icon="Open" Click="Shortcut_Click"/>
+                                <MenuItem x:Name="ElevateItem" Header="Run as administrator" Icon="Shield" Click="Elevate_Click"/>
+                                <MenuItem Header="Log" Icon="Lines" Click="Log_Click"/>
+                                <MenuItem x:Name="LifetimeItem" Icon="Done" IsHitTestVisible="False" Focusable="False"/>
+                            </MenuFlyout>
+                        </Button.Flyout>
+                    </Button>
+                    <Button x:Name="BackButton" Classes="quiet icon" Click="Back_Click" IsVisible="False" ToolTip.Tip="Back" AutomationProperties.Name="Back"><local:Glyph Kind="Back"/></Button>
+                </Panel>
+                <TextBlock x:Name="PageTitle" FontSize="15" FontWeight="SemiBold" VerticalAlignment="Center" Margin="8,0" TextTrimming="CharacterEllipsis"/>
+            </DockPanel>
+
+            <Panel x:Name="Pages" Grid.Row="1" ClipToBounds="True">
+                <Panel x:Name="HomePage" Background="{DynamicResource Bg}">
+                    <UniformGrid x:Name="Columns" Rows="1" Margin="11,10,11,0">
+                    <Grid x:Name="StorageColumn" Margin="9,0" RowDefinitions="*,Auto">
+                        <Button x:Name="StorageTile" Classes="tile" Click="StorageTile_Click">
+                            <DockPanel>
+                                <StackPanel DockPanel.Dock="Top" Margin="2,0,0,10">
+                                    <StackPanel Orientation="Horizontal" Spacing="6"><TextBlock Classes="soft" Text="Storage"/><local:Glyph Kind="Right" Size="9" Foreground="{DynamicResource TextSoft}"/></StackPanel>
+                                    <Viewbox StretchDirection="DownOnly" HorizontalAlignment="Left"><TextBlock x:Name="StorageNumber" Classes="number" Text="&#x2013;" FontFamily="{DynamicResource FontDisplay}" FontSize="28" FontWeight="SemiBold"/></Viewbox>
+                                </StackPanel>
+                                <local:Vessel x:Name="StorageVessel"/>
+                            </DockPanel>
+                        </Button>
+                        <Panel Grid.Row="1" Margin="0,12,0,0">
+                            <Button x:Name="CleanButton" Classes="primary" ContentTemplate="{StaticResource Shrink}" Content="Clean" Height="42" Padding="4,0" IsEnabled="False" Click="Clean_Click"/>
+                            <Button x:Name="CancelButton" ContentTemplate="{StaticResource Shrink}" Content="Stop" Height="42" Padding="4,0" Click="Cancel_Click" IsVisible="False"/>
+                        </Panel>
+                    </Grid>
+                    <Grid x:Name="CpuColumn" Margin="9,0" RowDefinitions="*,Auto">
+                        <Button x:Name="CpuTile" Classes="tile" Click="CpuTile_Click">
+                            <DockPanel>
+                                <StackPanel DockPanel.Dock="Top" Margin="2,0,0,10">
+                                    <StackPanel Orientation="Horizontal" Spacing="6"><TextBlock Classes="soft" Text="CPU"/><local:Glyph Kind="Right" Size="9" Foreground="{DynamicResource TextSoft}"/></StackPanel>
+                                    <Viewbox StretchDirection="DownOnly" HorizontalAlignment="Left"><TextBlock x:Name="CpuNumber" Classes="number" Text="&#x2013;" FontFamily="{DynamicResource FontDisplay}" FontSize="28" FontWeight="SemiBold"/></Viewbox>
+                                </StackPanel>
+                                <local:Vessel x:Name="CpuVessel"/>
+                            </DockPanel>
+                        </Button>
+                        <Button x:Name="EaseButton" ContentTemplate="{StaticResource Shrink}" Grid.Row="1" Content="Calm" Height="42" Padding="4,0" Margin="0,12,0,0" IsEnabled="False" Click="Ease_Click" ToolTip.Tip="Slows down busy background apps"/>
+                    </Grid>
+                    <Grid x:Name="RamColumn" Margin="9,0" RowDefinitions="*,Auto">
+                        <Button x:Name="RamTile" Classes="tile" Click="RamTile_Click">
+                            <DockPanel>
+                                <StackPanel DockPanel.Dock="Top" Margin="2,0,0,10">
+                                    <StackPanel Orientation="Horizontal" Spacing="6"><TextBlock Classes="soft" Text="RAM"/><local:Glyph Kind="Right" Size="9" Foreground="{DynamicResource TextSoft}"/></StackPanel>
+                                    <Viewbox StretchDirection="DownOnly" HorizontalAlignment="Left"><TextBlock x:Name="RamNumber" Classes="number" Text="&#x2013;" FontFamily="{DynamicResource FontDisplay}" FontSize="28" FontWeight="SemiBold"/></Viewbox>
+                                </StackPanel>
+                                <local:Vessel x:Name="RamVessel"/>
+                            </DockPanel>
+                        </Button>
+                        <Button x:Name="FreeButton" ContentTemplate="{StaticResource Shrink}" Grid.Row="1" Content="Free" Height="42" Padding="4,0" Margin="0,12,0,0" IsEnabled="False" Click="Free_Click" ToolTip.Tip="Takes back memory idle apps are not using"/>
+                    </Grid>
+                    </UniformGrid>
+                </Panel>
+
+                <Grid x:Name="StoragePage" Background="{DynamicResource Bg}" IsVisible="False" RowDefinitions="Auto,Auto,*,Auto">
+                    <ItemsControl x:Name="DrivesList" Margin="14,6,14,10">
+                        <ItemsControl.ItemsPanel><ItemsPanelTemplate><UniformGrid Rows="1"/></ItemsPanelTemplate></ItemsControl.ItemsPanel>
+                        <ItemsControl.ItemTemplate>
+                            <DataTemplate x:DataType="local:DriveVm">
+                                <StackPanel Classes="drive" Classes.warning="{Binding IsWarning}" Classes.critical="{Binding IsCritical}" Margin="6,0" Background="Transparent" ToolTip.Tip="{Binding ToolTip}">
+                                    <TextBlock Text="{Binding Name}" FontWeight="SemiBold" FontSize="12" TextTrimming="CharacterEllipsis"/>
+                                    <ProgressBar Value="{Binding UsedPercent, Mode=OneWay}" Margin="0,4,0,3" AutomationProperties.Name="{Binding ToolTip}"/>
+                                    <TextBlock Classes="free" Text="{Binding FreeText}" FontSize="11" TextTrimming="CharacterEllipsis"/>
+                                </StackPanel>
+                            </DataTemplate>
+                        </ItemsControl.ItemTemplate>
+                    </ItemsControl>
+                    <DockPanel Grid.Row="1" Margin="20,0,16,2">
+                        <Button x:Name="FilterButton" DockPanel.Dock="Right" Classes="quiet icon" ToolTip.Tip="Select" AutomationProperties.Name="Select">
+                            <local:Glyph Kind="Filter"/>
+                            <Button.Flyout>
+                                <MenuFlyout Placement="BottomEdgeAlignedRight">
+                                    <MenuItem Header="Recommended" Icon="Done" Click="SelectRecommended_Click"/>
+                                    <MenuItem Header="All" Icon="Check" Click="SelectAll_Click"/>
+                                    <MenuItem Header="None" Icon="Close" Click="SelectNone_Click"/>
+                                    <MenuItem x:Name="ShowEmptyItem" Header="Show empty" ToggleType="CheckBox"/>
+                                </MenuFlyout>
+                            </Button.Flyout>
+                        </Button>
+                        <Button x:Name="RescanButton" DockPanel.Dock="Right" Classes="quiet icon" Margin="6,0,0,0" Click="Rescan_Click" ToolTip.Tip="Scan again" AutomationProperties.Name="Scan again"><local:Glyph x:Name="RescanGlyph" Kind="Refresh"/></Button>
+                        <TextBox x:Name="SearchBox" PlaceholderText="Search" TextChanged="Search_Changed" AutomationProperties.Name="Search"/>
+                    </DockPanel>
+                    <ItemsControl x:Name="RulesList" Grid.Row="2" Theme="{StaticResource LongList}">
+                        <ItemsControl.DataTemplates>
+                            <DataTemplate x:DataType="local:CategoryVm">
+                                <DockPanel Margin="18,14,56,4">
+                                    <TextBlock DockPanel.Dock="Right" Classes="number" Text="{Binding SizeText}" FontSize="12" Foreground="{DynamicResource TextFaint}" VerticalAlignment="Center"/>
+                                    <CheckBox IsChecked="{Binding IsChecked}" Padding="10,0,0,0" AutomationProperties.Name="{Binding Name}" HorizontalAlignment="Left">
+                                        <TextBlock Classes="soft" Text="{Binding Name}" FontSize="12"/>
+                                    </CheckBox>
+                                </DockPanel>
+                            </DataTemplate>
+                            <DataTemplate x:DataType="local:RuleRowVm">
+                                <Border Classes="row" Margin="10,0" Padding="8,3">
+                                    <StackPanel>
+                                        <Grid ColumnDefinitions="*,Auto,Auto,34" Background="Transparent" ToolTip.Tip="{Binding ToolTip}">
+                                            <CheckBox IsChecked="{Binding IsSelected}" Padding="10,0,4,0" MinHeight="32" AutomationProperties.Name="{Binding Name}" AutomationProperties.HelpText="{Binding ToolTip}">
+                                                <TextBlock Text="{Binding Name}" TextTrimming="CharacterEllipsis"/>
+                                            </CheckBox>
+                                            <local:Glyph Grid.Column="1" Kind="Warning" Foreground="{DynamicResource Warning}" VerticalAlignment="Center" Margin="4,0" IsVisible="{Binding HasHint}"/>
+                                            <TextBlock Grid.Column="2" Classes="number" Text="{Binding SizeText}" FontWeight="SemiBold" VerticalAlignment="Center" Margin="4,0"/>
+                                            <ToggleButton Grid.Column="3" Width="30" Height="30" IsChecked="{Binding IsExpanded}" HorizontalAlignment="Right" AutomationProperties.Name="{Binding DetailsLabel}"/>
+                                        </Grid>
+                                        <StackPanel Margin="28,2,0,8" IsVisible="{Binding IsExpanded}">
+                                            <TextBlock Text="{Binding Hint}" Foreground="{DynamicResource Warning}" FontSize="12" TextWrapping="Wrap" Margin="0,0,4,4" IsVisible="{Binding HasHint}"/>
+                                            <ItemsControl ItemsSource="{Binding Locations}">
+                                                <ItemsControl.ItemTemplate>
+                                                    <DataTemplate x:DataType="local:LocationVm">
+                                                        <DockPanel>
+                                                            <Button DockPanel.Dock="Right" Classes="quiet icon" Width="30" Height="28" Click="OpenLocation_Click" ToolTip.Tip="{Binding OpenLabel}" AutomationProperties.Name="{Binding OpenLabel}"><local:Glyph Kind="Folder" Size="12"/></Button>
+                                                            <TextBlock DockPanel.Dock="Right" Classes="soft" Text="{Binding SizeText}" FontSize="12" Margin="8,0,4,0" VerticalAlignment="Center"/>
+                                                            <TextBlock Classes="soft" Text="{Binding Path}" ToolTip.Tip="{Binding Target}" FontSize="12" TextTrimming="CharacterEllipsis" VerticalAlignment="Center"/>
+                                                        </DockPanel>
+                                                    </DataTemplate>
+                                                </ItemsControl.ItemTemplate>
+                                            </ItemsControl>
+                                            <TextBlock Text="{Binding NotesText}" FontSize="11" Foreground="{DynamicResource TextFaint}" TextWrapping="Wrap" Margin="0,4,4,0" IsVisible="{Binding HasNotes}"/>
+                                            <Button Content="Remove from list" Classes="quiet" FontSize="12" HorizontalAlignment="Left" Margin="-8,2,0,0" Click="RemoveCustom_Click" IsVisible="{Binding IsCustom}"/>
+                                        </StackPanel>
+                                    </StackPanel>
+                                </Border>
+                            </DataTemplate>
+                        </ItemsControl.DataTemplates>
+                    </ItemsControl>
+                    <TextBlock x:Name="EmptyText" Grid.Row="2" Classes="soft" HorizontalAlignment="Center" VerticalAlignment="Center" IsVisible="False"/>
+                    <DockPanel Grid.Row="3" Margin="20,10,20,0">
+                        <Button x:Name="PreviewButton" Classes="quiet icon" Width="42" Height="42" Margin="0,0,8,0" IsEnabled="False" Click="Preview_Click" ToolTip.Tip="Preview, deletes nothing" AutomationProperties.Name="Preview"><local:Glyph Kind="Eye" Size="17"/></Button>
+                        <Panel>
+                            <Button x:Name="PageCleanButton" Content="Clean" Classes="primary" FontSize="14" Height="42" IsEnabled="False" Click="Clean_Click"/>
+                            <Button x:Name="PageCancelButton" Content="Stop" FontSize="14" Height="42" Click="Cancel_Click" IsVisible="False"/>
+                        </Panel>
+                    </DockPanel>
+                </Grid>
+
+                <local:AppsPage x:Name="CpuPage" IsVisible="False"/>
+                <local:AppsPage x:Name="RamPage" IsVisible="False"/>
+                <local:AppearancePage x:Name="LookPage" IsVisible="False"/>
+
+                <Panel x:Name="LogPage" Background="{DynamicResource Bg}" IsVisible="False">
+                    <TextBox x:Name="LogBox" Margin="20,6,20,0" IsReadOnly="True" AcceptsReturn="True" TextWrapping="Wrap" FontSize="12" VerticalContentAlignment="Top" BorderThickness="0" AutomationProperties.Name="Log"/>
+                </Panel>
+            </Panel>
+
+            <StackPanel x:Name="Toast" Grid.Row="2" Orientation="Horizontal" HorizontalAlignment="Center" VerticalAlignment="Center" Opacity="0" IsHitTestVisible="False">
+                <TextBlock x:Name="StatusText" Classes="soft" VerticalAlignment="Center" MaxWidth="330" TextTrimming="CharacterEllipsis" AutomationProperties.LiveSetting="Polite" ToolTip.Tip="{Binding $self.Text}"/>
+                <Button x:Name="UndoButton" Content="Undo" Classes="quiet" Foreground="{DynamicResource Accent}" FontWeight="SemiBold" Margin="4,0,0,0" Click="Undo_Click" IsVisible="False"/>
+            </StackPanel>
+
+            <!-- Dims the window while a question is open. -->
+            <Border x:Name="Shade" Grid.RowSpan="3" Background="Black" Opacity="0" IsHitTestVisible="False"/>
+        </Grid>
+    </LayoutTransformControl>
+</local:ChromeWindow>

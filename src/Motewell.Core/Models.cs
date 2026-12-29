@@ -3,7 +3,7 @@ using System.Text.Json.Serialization;
 
 namespace Motewell.Core;
 
-[JsonConverter(typeof(JsonStringEnumConverter))]
+[JsonConverter(typeof(JsonStringEnumConverter<SafetyTier>))]
 public enum SafetyTier
 {
     /// <summary>Disposable files that apps and Windows rebuild unnoticed. Selected by default.</summary>
@@ -13,7 +13,7 @@ public enum SafetyTier
     Optional
 }
 
-[JsonConverter(typeof(JsonStringEnumConverter))]
+[JsonConverter(typeof(JsonStringEnumConverter<TargetKind>))]
 public enum TargetKind
 {
     /// <summary>Everything inside the folder. The folder itself stays.</summary>

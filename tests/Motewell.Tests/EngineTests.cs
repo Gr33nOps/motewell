@@ -15,7 +15,7 @@ public sealed class EngineTests : TestSandbox
         Write(@"temp\sub\b.bin", 1000);
         CleaningRule[] rules =
         [
-            Rule("outer", Contents(In("temp")), Contents(In("TEMP") + @"\")),
+            Rule("outer", Contents(In("temp")), Contents(In(OperatingSystem.IsWindows() ? "TEMP" : "temp") + Path.DirectorySeparatorChar)),
             Rule("inner", Contents(In("temp", "sub"))),
             Rule("same", Contents(In("temp")))
         ];
@@ -70,6 +70,7 @@ public sealed class EngineTests : TestSandbox
         await Assert.ThrowsAnyAsync<OperationCanceledException>(() => Engine().ScanAllAsync([Rule("a", Contents(In("a")))], ct: cancel.Token));
     }
 
+#if !LINUX // LinuxTests has its own version: creation dates cannot be set there
     [Fact]
     public async Task MinAge_KeepsFreshlyUnpackedFilesWithOldModificationDates()
     {
@@ -84,6 +85,7 @@ public sealed class EngineTests : TestSandbox
         Assert.False(File.Exists(old));
         Assert.True(File.Exists(unpacked));
     }
+#endif
 
     [Fact]
     public async Task MinAge_KeepsNewEmptyFolders_RemovesOldOnes()
@@ -100,6 +102,7 @@ public sealed class EngineTests : TestSandbox
         Assert.False(Directory.Exists(In("temp", "old")));
     }
 
+#if !LINUX // Windows file names, attributes and locks
     [Fact]
     public async Task DeletesReadOnlyHiddenSystemLongAndOddlyNamedFiles_AndEmptiedFolders()
     {
@@ -132,6 +135,7 @@ public sealed class EngineTests : TestSandbox
         Assert.Equal(1, report.TotalFilesSkippedLocked);
         Assert.True((File.GetAttributes(file) & FileAttributes.ReadOnly) != 0);
     }
+#endif
 
     [Fact]
     public async Task KeepsAndCountsUserDataByName()
@@ -171,6 +175,7 @@ public sealed class EngineTests : TestSandbox
         Assert.True(File.Exists(script)); // referenced by Service Worker\Database
     }
 
+#if !LINUX
     [Fact]
     public async Task UnpackedApps_GoOnceOld_UnlessTheAppIsOpen()
     {
@@ -198,11 +203,27 @@ public sealed class EngineTests : TestSandbox
     [Fact]
     public void FoldersInUse_FindsWhereARunningProgramLoadedItsFiles()
     {
-        using var self = System.Diagnostics.Process.GetCurrentProcess();
-        var program = Path.GetDirectoryName(self.MainModule!.FileName)!;
-        Assert.Contains(program, RunningApps.FoldersInUse(self.ProcessName, Path.GetDirectoryName(program)!) ?? new HashSet<string>(), StringComparer.OrdinalIgnoreCase);
-        Assert.Null(RunningApps.FoldersInUse(self.ProcessName, Sandbox));
+        // Its own name: another test run on this computer must not count.
+        var name = "toy" + Guid.NewGuid().ToString("N")[..8];
+        var program = In("unpacked", "version", name + ".exe");
+        Directory.CreateDirectory(Path.GetDirectoryName(program)!);
+        File.Copy(Path.Combine(Environment.SystemDirectory, "ping.exe"), program);
+        using var toy = System.Diagnostics.Process.Start(new System.Diagnostics.ProcessStartInfo(program, "-n 30 127.0.0.1") { CreateNoWindow = true, RedirectStandardOutput = true })!;
+        try
+        {
+            IReadOnlySet<string>? found = null;
+            // A program that is still starting has no list of files yet.
+            Assert.True(SpinWait.SpinUntil(() => (found = RunningApps.FoldersInUse(name, In("unpacked"))) is not null, 5000));
+            Assert.Equal([In("unpacked", "version")], found!, StringComparer.OrdinalIgnoreCase);
+            Assert.Null(RunningApps.FoldersInUse(name, In("elsewhere")));
+        }
+        finally
+        {
+            toy.Kill();
+            toy.WaitForExit(3000);
+        }
     }
+#endif
 
     [Fact]
     public void Browsers_NeverLoseOfflineWebAppData()

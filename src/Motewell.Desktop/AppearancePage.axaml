@@ -1,0 +1,96 @@
+<UserControl x:Class="Motewell.AppearancePage"
+             xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:local="clr-namespace:Motewell" xmlns:core="clr-namespace:Motewell.Core;assembly=Motewell.Core" Background="{DynamicResource Bg}">
+    <UserControl.Styles>
+        <Style Selector="TextBlock.head">
+            <Setter Property="Foreground" Value="{DynamicResource TextSoft}"/>
+            <Setter Property="FontSize" Value="12"/>
+            <Setter Property="Margin" Value="2,18,0,4"/>
+        </Style>
+        <Style Selector="RadioButton local|Vessel">
+            <Setter Property="Width" Value="42"/>
+            <Setter Property="Height" Value="64"/>
+            <Setter Property="Track" Value="{DynamicResource RaisedHover}"/>
+        </Style>
+    </UserControl.Styles>
+
+    <DockPanel>
+        <Button x:Name="ResetButton" DockPanel.Dock="Bottom" Content="Reset" Height="42" FontSize="14" Margin="20,10,20,0" Click="Reset_Click" ToolTip.Tip="Back to the look Motewell came with"/>
+        <ScrollViewer>
+            <StackPanel Margin="20,0,20,8">
+                <UniformGrid Rows="1" Margin="-2,6,-2,0">
+                        <RadioButton x:Name="ModeMotewell" Classes="mode" GroupName="Mode" Padding="2,8" Tag="{x:Static core:LookMode.Motewell}" AutomationProperties.Name="Motewell theme">
+                            <StackPanel><Image Source="/Assets/Motewell.png" Width="18" Height="18" RenderOptions.BitmapInterpolationMode="HighQuality"/><TextBlock Text="Motewell" FontSize="12" Margin="0,5,0,0" HorizontalAlignment="Center"/></StackPanel>
+                        </RadioButton>
+                        <RadioButton x:Name="ModeWindows" Classes="mode" GroupName="Mode" Padding="2,8" Tag="{x:Static core:LookMode.Windows}" AutomationProperties.Name="Same as the PC" ToolTip.Tip="Same as the PC">
+                            <StackPanel><local:Glyph Kind="Computer" Size="18"/><TextBlock Text="{x:Static local:App.SystemName}" FontSize="12" Margin="0,5,0,0" HorizontalAlignment="Center"/></StackPanel>
+                        </RadioButton>
+                        <RadioButton x:Name="ModeLight" Classes="mode" GroupName="Mode" Padding="2,8" Tag="{x:Static core:LookMode.Light}" AutomationProperties.Name="Light">
+                            <StackPanel><local:Glyph Kind="Sun" Size="18"/><TextBlock Text="Light" FontSize="12" Margin="0,5,0,0" HorizontalAlignment="Center"/></StackPanel>
+                        </RadioButton>
+                        <RadioButton x:Name="ModeDark" Classes="mode" GroupName="Mode" Padding="2,8" Tag="{x:Static core:LookMode.Dark}" AutomationProperties.Name="Dark">
+                            <StackPanel><local:Glyph Kind="Moon" Size="18"/><TextBlock Text="Dark" FontSize="12" Margin="0,5,0,0" HorizontalAlignment="Center"/></StackPanel>
+                        </RadioButton>
+                        <RadioButton x:Name="ModeBlack" Classes="mode" GroupName="Mode" Padding="2,8" Tag="{x:Static core:LookMode.Black}" AutomationProperties.Name="Black">
+                            <StackPanel><Ellipse Width="18" Height="18" Fill="Black" Stroke="{DynamicResource ControlLine}"/><TextBlock Text="Black" FontSize="12" Margin="0,5,0,0" HorizontalAlignment="Center"/></StackPanel>
+                        </RadioButton>
+                </UniformGrid>
+
+                <TextBlock Text="Color" Classes="head"/>
+                <UniformGrid x:Name="Swatches" Rows="1" Margin="-6,0"/>
+                <DockPanel Margin="0,4,0,0">
+                    <TextBox x:Name="HexBox" DockPanel.Dock="Right" Width="86" MaxLength="7" Margin="10,0,0,0" TextChanged="Hex_Changed" AutomationProperties.Name="Color code"/>
+                    <Slider x:Name="HueSlider" Maximum="359" SmallChange="2" LargeChange="15" ValueChanged="Hue_Changed" AutomationProperties.Name="Own color">
+                        <Slider.Background>
+                            <LinearGradientBrush StartPoint="0%,0%" EndPoint="100%,0%">
+                                <GradientStop Offset="0" Color="#E05C5C"/><GradientStop Offset="0.167" Color="#E0E05C"/><GradientStop Offset="0.333" Color="#5CE05C"/>
+                                <GradientStop Offset="0.5" Color="#5CE0E0"/><GradientStop Offset="0.667" Color="#5C5CE0"/><GradientStop Offset="0.833" Color="#E05CE0"/><GradientStop Offset="1" Color="#E05C5C"/>
+                            </LinearGradientBrush>
+                        </Slider.Background>
+                    </Slider>
+                </DockPanel>
+                <TextBlock Text="Background tint" Classes="head"/>
+                <Slider x:Name="TintSlider" Maximum="1" SmallChange="0.05" LargeChange="0.2" ValueChanged="Tint_Changed" AutomationProperties.Name="Background tint"/>
+
+                <TextBlock Text="Gauges" Classes="head"/>
+                <UniformGrid Rows="1" Margin="-2,0">
+                    <RadioButton x:Name="GaugePlain" GroupName="Gauge" Padding="10" Tag="{x:Static core:GaugeStyle.Plain}" AutomationProperties.Name="Plain"><local:Vessel/></RadioButton>
+                    <RadioButton x:Name="GaugeLiquid" GroupName="Gauge" Padding="10" Tag="{x:Static core:GaugeStyle.Liquid}" AutomationProperties.Name="Liquid"><local:Vessel/></RadioButton>
+                    <RadioButton x:Name="GaugeBlocks" GroupName="Gauge" Padding="10" Tag="{x:Static core:GaugeStyle.Blocks}" AutomationProperties.Name="Blocks"><local:Vessel/></RadioButton>
+                    <RadioButton x:Name="GaugeRings" GroupName="Gauge" Padding="10" Tag="{x:Static core:GaugeStyle.Rings}" AutomationProperties.Name="Rings"><local:Vessel/></RadioButton>
+                </UniformGrid>
+                <StackPanel x:Name="GaugeRows" Margin="0,8,0,0"/>
+
+                <TextBlock Text="Corners" Classes="head"/>
+                <DockPanel>
+                    <Border DockPanel.Dock="Left" Width="16" Height="16" BorderThickness="2,2,0,0" BorderBrush="{DynamicResource TextSoft}" Margin="2,0,8,0"/>
+                    <Border DockPanel.Dock="Right" Width="16" Height="16" BorderThickness="2,2,0,0" CornerRadius="14,0,0,0" BorderBrush="{DynamicResource TextSoft}" Margin="8,0,2,0"/>
+                    <Slider x:Name="CornerSlider" SmallChange="1" LargeChange="4" ValueChanged="Corners_Changed" AutomationProperties.Name="Corners"/>
+                </DockPanel>
+
+                <TextBlock Text="Size" Classes="head"/>
+                <UniformGrid x:Name="SizeChoices" Rows="1" Margin="-2,0">
+                    <RadioButton GroupName="Size" Height="42" Tag="0.85" AutomationProperties.Name="Small"><TextBlock Text="A" FontSize="11"/></RadioButton>
+                    <RadioButton GroupName="Size" Height="42" Tag="1" AutomationProperties.Name="Normal"><TextBlock Text="A" FontSize="14"/></RadioButton>
+                    <RadioButton GroupName="Size" Height="42" Tag="1.2" AutomationProperties.Name="Large"><TextBlock Text="A" FontSize="18"/></RadioButton>
+                    <RadioButton GroupName="Size" Height="42" Tag="1.4" AutomationProperties.Name="Extra large"><TextBlock Text="A" FontSize="23"/></RadioButton>
+                </UniformGrid>
+
+                <TextBlock Text="Font" Classes="head"/>
+                <Button x:Name="FontButton" Height="38" HorizontalContentAlignment="Left">
+                    <Button.Flyout><MenuFlyout Placement="TopEdgeAlignedLeft" Opening="Font_Opening"/></Button.Flyout>
+                </Button>
+
+                <TextBlock Text="Animations" Classes="head"/>
+                <UniformGrid Rows="1" Margin="-2,0">
+                    <RadioButton x:Name="MotionWindows" GroupName="Motion" Height="36" Tag="{x:Static core:LookMotion.Windows}" Content="{x:Static local:App.SystemName}" ToolTip.Tip="Same as the PC"/>
+                    <RadioButton x:Name="MotionOn" GroupName="Motion" Height="36" Tag="{x:Static core:LookMotion.On}" Content="On" AutomationProperties.Name="Animations on"/>
+                    <RadioButton x:Name="MotionOff" GroupName="Motion" Height="36" Tag="{x:Static core:LookMotion.Off}" Content="Off" AutomationProperties.Name="Animations off"/>
+                </UniformGrid>
+
+                <CheckBox x:Name="TopBox" Content="Always on top" Margin="2,20,0,4" HorizontalAlignment="Left" IsCheckedChanged="Top_Changed"/>
+            </StackPanel>
+        </ScrollViewer>
+    </DockPanel>
+</UserControl>

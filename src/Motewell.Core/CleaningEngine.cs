@@ -99,7 +99,7 @@ public sealed class CleaningEngine(Func<IReadOnlySet<string>>? runningProcesses 
 
         if (plan.IncludesRecycleBin)
         {
-            var (bytes, items) = WindowsNative.QueryRecycleBin();
+            var (bytes, items) = Machine.QueryTrash();
             result.TotalBytes += bytes;
             result.FileCount += items;
         }
@@ -159,18 +159,18 @@ public sealed class CleaningEngine(Func<IReadOnlySet<string>>? runningProcesses 
 
         if (plan.IncludesRecycleBin)
         {
-            var (bytes, items) = WindowsNative.QueryRecycleBin();
+            var (bytes, items) = Machine.QueryTrash();
             if (items > 0)
             {
-                if (dryRun || WindowsNative.EmptyRecycleBin())
+                if (dryRun || Machine.EmptyTrash())
                 {
-                    var (bytesLeft, itemsLeft) = dryRun ? (0L, 0) : WindowsNative.QueryRecycleBin();
+                    var (bytesLeft, itemsLeft) = dryRun ? (0L, 0) : Machine.QueryTrash();
                     summary.BytesFreed += Math.Max(0, bytes - bytesLeft);
                     summary.FilesDeleted += Math.Max(0, items - itemsLeft);
                 }
                 else
                 {
-                    summary.Warnings.Add("Windows could not empty the Recycle Bin.");
+                    summary.Warnings.Add(OperatingSystem.IsWindows() ? "Windows could not empty the Recycle Bin." : "Some files in the trash could not be deleted.");
                 }
             }
         }
@@ -215,7 +215,7 @@ public sealed class CleaningEngine(Func<IReadOnlySet<string>>? runningProcesses 
                     var path = sub.ToFullPath();
                     stack.Push(path);
                     // Times are read before anything inside is deleted, which would make the folder look recently used.
-                    if (IsOldEnough(ref sub, cutoff)) emptied.Add(path);
+                    if (IsOldEnough(ref sub, path, cutoff)) emptied.Add(path);
                 },
                 onProtected: () => summary.FilesSkippedProtected++);
         }
@@ -262,8 +262,10 @@ public sealed class CleaningEngine(Func<IReadOnlySet<string>>? runningProcesses 
     /// <summary>
     /// Checks creation as well as modification: an installer that was just unpacked keeps the old modification dates of its files.
     /// </summary>
-    private static bool IsOldEnough(ref FileSystemEntry entry, DateTimeOffset? cutoff) =>
-        cutoff is null || (entry.LastWriteTimeUtc <= cutoff && entry.CreationTimeUtc <= cutoff);
+    private static bool IsOldEnough(ref FileSystemEntry entry, string path, DateTimeOffset? cutoff) =>
+        cutoff is null || (OperatingSystem.IsWindows()
+            ? entry.LastWriteTimeUtc <= cutoff && entry.CreationTimeUtc <= cutoff
+            : LinuxNative.IsOwnFileOrFolder(path, out var lastUsed) && lastUsed <= cutoff);
 
     private delegate void EntryAction(ref FileSystemEntry entry);
 
@@ -290,15 +292,19 @@ public sealed class CleaningEngine(Func<IReadOnlySet<string>>? runningProcesses 
                     return false;
                 }
 
+                // Windows needs no path for a file here, and there can be hundreds of thousands.
+                var path = OperatingSystem.IsWindows() && !entry.IsDirectory ? string.Empty : entry.ToFullPath();
+                if (!OperatingSystem.IsWindows() && (plan.OpenPaths.Contains(path) || !LinuxNative.IsOwnFileOrFolder(path, out _))) return false;
+
                 if (entry.IsDirectory)
                 {
-                    if (folder.Recursive && !plan.ForeignRoots.Contains(PathGuard.StripExtendedPrefix(entry.ToFullPath())) && !IsExcludedTree(entry.ToFullPath(), plan))
+                    if (folder.Recursive && !plan.ForeignRoots.Contains(PathGuard.StripExtendedPrefix(path)) && !IsExcludedTree(path, plan))
                         onFolder(ref entry);
                     return false;
                 }
 
                 if (folder.Patterns is not null && !MatchesAny(entry.FileName, folder.Patterns)) return false;
-                if (!IsOldEnough(ref entry, cutoff)) return false;
+                if (!IsOldEnough(ref entry, path, cutoff)) return false;
                 if (exclusions is not null)
                 {
                     foreach (var e in exclusions)

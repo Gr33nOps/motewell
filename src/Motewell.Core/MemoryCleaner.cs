@@ -1,3 +1,5 @@
+using System.Runtime.Versioning;
+
 namespace Motewell.Core;
 
 public sealed record MemoryReport(MemoryStatus Before, MemoryStatus After, int AppsTrimmed, bool FileCacheCleared, bool FileCacheFailed, string? FullDrive = null)
@@ -9,6 +11,7 @@ public sealed record MemoryReport(MemoryStatus Before, MemoryStatus After, int A
 /// Makes apps hand back memory they hold but are not using. Nothing is closed and no data is lost: an app that needs
 /// a page again reads it back, which is why busy apps are left alone.
 /// </summary>
+[SupportedOSPlatform("windows")]
 public static class MemoryCleaner
 {
     /// <summary>Share of the whole processor above which an app counts as working.</summary>
@@ -116,7 +119,7 @@ public sealed class PriorityManager
 {
     /// <summary>Share of the whole processor above which a background app is worth slowing down.</summary>
     public const double HeavyPercent = 3;
-    private readonly Dictionary<string, Dictionary<ProcessKey, uint>> _lowered = new(StringComparer.OrdinalIgnoreCase);
+    private readonly Dictionary<string, Dictionary<ProcessKey, object>> _lowered = new(StringComparer.OrdinalIgnoreCase);
 
     public IReadOnlyCollection<string> LoweredApps => _lowered.Keys;
     public bool IsLowered(string appId) => _lowered.ContainsKey(appId);
@@ -130,9 +133,7 @@ public sealed class PriorityManager
         var before = _lowered.GetValueOrDefault(app.Id) ?? [];
         foreach (var process in app.Processes.Where(p => !before.ContainsKey(p)))
         {
-            // One that already runs lower than this chose so itself.
-            if (ProcessNative.GetPriority(process) is 0 or IdlePriority) continue;
-            if (ProcessNative.SetPriority(process, ProcessNative.BelowNormalPriority) is { } priority) before[process] = priority;
+            if (Slow(process) is { } state) before[process] = state;
         }
         if (before.Count == 0) return false;
         _lowered[app.Id] = before;
@@ -141,15 +142,38 @@ public sealed class PriorityManager
 
     private const uint IdlePriority = 0x40;
 
+    /// <summary>Returns what is needed to undo it: the priority on Windows, the processor cores on Linux.</summary>
+    private static object? Slow(ProcessKey process)
+    {
+        if (!OperatingSystem.IsWindows()) return LinuxProcesses.Slow(process);
+        // One that already runs lower than this chose so itself.
+        if (ProcessNative.GetPriority(process) is 0 or IdlePriority) return null;
+        return ProcessNative.SetPriority(process, ProcessNative.BelowNormalPriority);
+    }
+
+    private static void Undo(ProcessKey process, object? before)
+    {
+        if (!OperatingSystem.IsWindows())
+        {
+            if (before is byte[] cores) LinuxProcesses.Restore(process, cores);
+            else LinuxProcesses.RestoreInherited(process);
+        }
+        else if (before is uint priority)
+        {
+            ProcessNative.SetPriority(process, priority);
+        }
+        else if (ProcessNative.GetPriority(process) == ProcessNative.BelowNormalPriority)
+        {
+            ProcessNative.SetPriority(process, ProcessNative.NormalPriority);
+        }
+    }
+
     /// <param name="current">The app now. Processes it started meanwhile inherited the low priority.</param>
     public void Restore(string appId, AppUsage? current = null)
     {
         if (!_lowered.Remove(appId, out var before)) return;
-        foreach (var (process, priority) in before) ProcessNative.SetPriority(process, priority);
-        foreach (var process in current?.Processes.Where(p => !before.ContainsKey(p)) ?? [])
-        {
-            if (ProcessNative.GetPriority(process) == ProcessNative.BelowNormalPriority) ProcessNative.SetPriority(process, ProcessNative.NormalPriority);
-        }
+        foreach (var (process, state) in before) Undo(process, state);
+        foreach (var process in current?.Processes.Where(p => !before.ContainsKey(p)) ?? []) Undo(process, null);
     }
 
     /// <summary>Drops apps that closed, so one opened again later starts as a normal one.</summary>
@@ -168,6 +192,7 @@ public sealed class PriorityManager
 public static class AppCloser
 {
     /// <summary>Closes the app's windows as if the user had. Returns whether it is gone afterwards.</summary>
+    [SupportedOSPlatform("windows")]
     public static async Task<bool> CloseAsync(AppUsage app, CancellationToken ct = default)
     {
         if (app.IsWindows) return false;
@@ -181,11 +206,12 @@ public static class AppCloser
         return false;
     }
 
-    public static bool End(AppUsage app) => !app.IsWindows && app.Processes.Count(ProcessNative.End) > 0 && !IsRunning(app);
+    public static bool End(AppUsage app) => !app.IsWindows &&
+        (OperatingSystem.IsWindows() ? app.Processes.Count(ProcessNative.End) > 0 && !IsRunning(app) : LinuxProcesses.End(app.Processes));
 
     private static bool IsRunning(AppUsage app)
     {
         var keys = app.Processes.ToHashSet();
-        return ProcessNative.ReadProcesses().Any(p => keys.Contains(p.Key));
+        return Machine.ReadProcesses().Any(p => keys.Contains(p.Key));
     }
 }

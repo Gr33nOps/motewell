@@ -10,6 +10,10 @@ public abstract class TestSandbox : IDisposable
 {
     private readonly List<string> _junctions = [];
 
+#if LINUX
+    static TestSandbox() => LinuxNative.IgnoreChangeTime = true;
+#endif
+
     protected string Sandbox { get; } = Directory.CreateDirectory(Path.Combine(Path.GetTempPath(), "Motewell_Tests_" + Guid.NewGuid().ToString("N")[..8])).FullName;
 
     public void Dispose()
@@ -20,7 +24,7 @@ public abstract class TestSandbox : IDisposable
         GC.SuppressFinalize(this);
     }
 
-    protected string In(params string[] parts) => Path.Combine([Sandbox, .. parts]);
+    protected string In(params string[] parts) => Path.Combine([Sandbox, .. parts.Select(Machine.Local)]);
 
     protected string Write(string relative, int size = 10, TimeSpan? age = null)
     {
@@ -50,6 +54,11 @@ public abstract class TestSandbox : IDisposable
     {
         var path = In(relative);
         Directory.CreateDirectory(Path.GetDirectoryName(path)!);
+        if (!OperatingSystem.IsWindows())
+        {
+            Directory.CreateSymbolicLink(path, target);
+            return path;
+        }
         using var process = Process.Start(new ProcessStartInfo("cmd.exe", $"/c mklink /J \"{path}\" \"{target}\"") { CreateNoWindow = true, UseShellExecute = false })!;
         process.WaitForExit(5000);
         _junctions.Add(path);

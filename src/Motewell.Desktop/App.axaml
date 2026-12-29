@@ -1,0 +1,27 @@
+<Application x:Class="Motewell.App"
+             xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:local="clr-namespace:Motewell" Name="Motewell">
+    <!-- Colours, corners and fonts come from Skin.cs. -->
+    <Application.Resources>
+        <ResourceDictionary>
+            <ResourceDictionary.MergedDictionaries>
+                <ResourceInclude Source="Controls.axaml"/>
+            </ResourceDictionary.MergedDictionaries>
+        </ResourceDictionary>
+    </Application.Resources>
+    <Application.Styles>
+        <SimpleTheme/>
+        <Style Selector="local|Vessel">
+            <Setter Property="Track" Value="{DynamicResource Track}"/>
+            <Setter Property="Fill" Value="{DynamicResource Fill}"/>
+            <Setter Property="Warning" Value="{DynamicResource FillWarning}"/>
+            <Setter Property="Critical" Value="{DynamicResource FillCritical}"/>
+            <Setter Property="LabelBrush" Value="{DynamicResource Text}"/>
+            <Setter Property="Radius" Value="{DynamicResource Radius}"/>
+        </Style>
+        <!-- Digits of one width, so numbers do not wobble while they change. -->
+        <Style Selector="TextBlock.number"><Setter Property="FontFeatures" Value="tnum"/></Style>
+        <Style Selector="TextBlock.soft"><Setter Property="Foreground" Value="{DynamicResource TextSoft}"/></Style>
+    </Application.Styles>
+</Application>

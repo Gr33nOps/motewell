@@ -1,17 +1,18 @@
 using System.IO;
 using System.Text.Json;
+using System.Text.Json.Serialization;
 
 namespace Motewell.Core;
 
 public sealed class RuleRepository
 {
-    private static readonly JsonSerializerOptions JsonOptions = new()
+    private static readonly JsonTypes Json = new(new JsonSerializerOptions
     {
         PropertyNameCaseInsensitive = true,
         WriteIndented = true,
         ReadCommentHandling = JsonCommentHandling.Skip,
         AllowTrailingCommas = true
-    };
+    });
 
     public string AppDataDir { get; }
     public string SettingsPath { get; }
@@ -25,7 +26,9 @@ public sealed class RuleRepository
 
     public RuleRepository(string? builtInRulesPath = null, string? appDataDir = null)
     {
-        AppDataDir = appDataDir ?? Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "Motewell");
+        AppDataDir = appDataDir ?? (OperatingSystem.IsWindows()
+            ? Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "Motewell")
+            : Path.Combine(LinuxNative.Variable("XDG_CONFIG_HOME")!, "motewell"));
         SettingsPath = Path.Combine(AppDataDir, "settings.json");
         Winapp2Path = Path.Combine(AppDataDir, "Winapp2.ini");
         BuiltInRulesPath = builtInRulesPath ?? Path.Combine(AppContext.BaseDirectory, "rules.json");
@@ -36,7 +39,7 @@ public sealed class RuleRepository
         if (!File.Exists(SettingsPath)) return new UserSettings();
         try
         {
-            var settings = JsonSerializer.Deserialize<UserSettings>(File.ReadAllText(SettingsPath), JsonOptions) ?? new UserSettings();
+            var settings = JsonSerializer.Deserialize(File.ReadAllText(SettingsPath), Json.UserSettings) ?? new UserSettings();
             settings.RuleSelections ??= [];
             (settings.Look ??= new()).Repair();
             settings.CustomRules = Repair(settings.CustomRules);
@@ -64,7 +67,7 @@ public sealed class RuleRepository
             Directory.CreateDirectory(AppDataDir);
             // Write beside, then swap: a crash or a full disk cannot leave half a file.
             var temporary = SettingsPath + ".tmp";
-            File.WriteAllText(temporary, JsonSerializer.Serialize(settings, JsonOptions));
+            File.WriteAllText(temporary, JsonSerializer.Serialize(settings, Json.UserSettings));
             File.Move(temporary, SettingsPath, overwrite: true);
             return true;
         }
@@ -83,7 +86,7 @@ public sealed class RuleRepository
             rules.Add(custom);
         }
 
-        if (settings.Winapp2Enabled && File.Exists(Winapp2Path))
+        if (OperatingSystem.IsWindows() && settings.Winapp2Enabled && File.Exists(Winapp2Path))
         {
             try
             {
@@ -103,7 +106,7 @@ public sealed class RuleRepository
         {
             try
             {
-                var rules = Repair(JsonSerializer.Deserialize<List<CleaningRule>>(File.ReadAllText(BuiltInRulesPath), JsonOptions));
+                var rules = Repair(JsonSerializer.Deserialize(File.ReadAllText(BuiltInRulesPath), Json.ListCleaningRule));
                 if (rules.Count > 0) return rules;
                 Warnings.Add("rules.json has no usable rules. The built-in rules are used instead.");
             }
@@ -113,9 +116,9 @@ public sealed class RuleRepository
             }
         }
 
-        using var stream = typeof(RuleRepository).Assembly.GetManifestResourceStream("Motewell.rules.json")
+        using var stream = typeof(RuleRepository).Assembly.GetManifestResourceStream(OperatingSystem.IsWindows() ? "Motewell.rules.json" : "Motewell.rules.linux.json")
             ?? throw new InvalidOperationException("The built-in rules are missing from this build.");
-        return Repair(JsonSerializer.Deserialize<List<CleaningRule>>(stream, JsonOptions));
+        return Repair(JsonSerializer.Deserialize(stream, Json.ListCleaningRule));
     }
 
     /// <summary>JSON can put null where the model promises a value. Drops unusable rules and fills the gaps in the rest.</summary>
@@ -178,3 +181,8 @@ public sealed class RuleRepository
         SaveSettings(settings);
     }
 }
+
+/// <summary>Reading and writing written out at compile time, because the native build cannot do it at run time.</summary>
+[JsonSerializable(typeof(UserSettings))]
+[JsonSerializable(typeof(List<CleaningRule>))]
+internal sealed partial class JsonTypes : JsonSerializerContext;

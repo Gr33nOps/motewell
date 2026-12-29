@@ -18,7 +18,7 @@ public static partial class AiApps
     /// <summary>Variables that move such a folder elsewhere.</summary>
     internal static readonly string[] HomeVariables = ["CLAUDE_CONFIG_DIR", "CODEX_HOME", "OLLAMA_MODELS"];
 
-    [GeneratedRegex(@"(^|\\)[.@]?(claude|codex|chatgpt|openai|antigravity|gemini|cursor|windsurf|copilot|opencode|ollama|lm[ -]?studio|kiro|trae)([ ._-][^\\]*)?(\\|$)", RegexOptions.IgnoreCase)]
+    [GeneratedRegex(@"(^|[\\/])[.@]?(claude|codex|chatgpt|openai|antigravity|gemini|cursor|windsurf|copilot|opencode|ollama|lm[ -]?studio|kiro|trae)([ ._-][^\\/]*)?([\\/]|$)", RegexOptions.IgnoreCase)]
     private static partial Regex KnownName();
 
     /// <param name="path">The program's path. Helpers inside an AI app's folder count as part of it.</param>

@@ -1,0 +1,578 @@
+[
+  {
+    "id": "user_temp",
+    "name": "Temporary files",
+    "category": "System",
+    "description": "Leftovers of your apps, unused for at least a day.",
+    "protectedNote": "Keeps files in use, files of other users, and the work files of AI apps.",
+    "safetyTier": "Safe",
+    "exclusions": [
+      {"path": "%TMPDIR%/systemd-private-*", "recursive": true},
+      {"path": "%TMPDIR%/.*-unix", "recursive": true},
+      {"path": "%TMPDIR%/snap-private-tmp", "recursive": true},
+      {"path": "%TMPDIR%/snap.*", "recursive": true},
+      {"path": "%TMPDIR%/ssh-*", "recursive": true},
+      {"path": "%TMPDIR%/tmux-*", "recursive": true},
+      {"path": "%TMPDIR%/screen*", "recursive": true},
+      {"path": "%TMPDIR%/gpg-*", "recursive": true},
+      {"path": "%TMPDIR%/dbus-*", "recursive": true},
+      {"path": "%TMPDIR%/pulse-*", "recursive": true},
+      {"path": "%TMPDIR%/.mount_*", "recursive": true},
+      {"path": "%TMPDIR%/flatpak-*", "recursive": true},
+      {"path": "%TMPDIR%/runtime-*", "recursive": true},
+      {"path": "%TMPDIR%/.net", "recursive": true},
+      {"path": "%TMPDIR%/claude*", "recursive": true},
+      {"path": "%TMPDIR%/codex*", "recursive": true},
+      {"path": "%TMPDIR%/chatgpt*", "recursive": true},
+      {"path": "%TMPDIR%/openai*", "recursive": true},
+      {"path": "%TMPDIR%/antigravity*", "recursive": true},
+      {"path": "%TMPDIR%/gemini*", "recursive": true},
+      {"path": "%TMPDIR%/cursor*", "recursive": true},
+      {"path": "%TMPDIR%/windsurf*", "recursive": true},
+      {"path": "%TMPDIR%/opencode*", "recursive": true},
+      {"path": "/tmp/systemd-private-*", "recursive": true},
+      {"path": "/tmp/.*-unix", "recursive": true},
+      {"path": "/tmp/snap-private-tmp", "recursive": true},
+      {"path": "/tmp/snap.*", "recursive": true},
+      {"path": "/tmp/ssh-*", "recursive": true},
+      {"path": "/tmp/tmux-*", "recursive": true},
+      {"path": "/tmp/screen*", "recursive": true},
+      {"path": "/tmp/gpg-*", "recursive": true},
+      {"path": "/tmp/dbus-*", "recursive": true},
+      {"path": "/tmp/pulse-*", "recursive": true},
+      {"path": "/tmp/.mount_*", "recursive": true},
+      {"path": "/tmp/flatpak-*", "recursive": true},
+      {"path": "/tmp/runtime-*", "recursive": true},
+      {"path": "/tmp/.net", "recursive": true},
+      {"path": "/tmp/claude*", "recursive": true},
+      {"path": "/tmp/codex*", "recursive": true},
+      {"path": "/tmp/chatgpt*", "recursive": true},
+      {"path": "/tmp/openai*", "recursive": true},
+      {"path": "/tmp/antigravity*", "recursive": true},
+      {"path": "/tmp/gemini*", "recursive": true},
+      {"path": "/tmp/cursor*", "recursive": true},
+      {"path": "/tmp/windsurf*", "recursive": true},
+      {"path": "/tmp/opencode*", "recursive": true},
+      {"path": "/var/tmp/systemd-private-*", "recursive": true},
+      {"path": "/var/tmp/.*-unix", "recursive": true},
+      {"path": "/var/tmp/snap-private-tmp", "recursive": true},
+      {"path": "/var/tmp/snap.*", "recursive": true},
+      {"path": "/var/tmp/ssh-*", "recursive": true},
+      {"path": "/var/tmp/tmux-*", "recursive": true},
+      {"path": "/var/tmp/screen*", "recursive": true},
+      {"path": "/var/tmp/gpg-*", "recursive": true},
+      {"path": "/var/tmp/dbus-*", "recursive": true},
+      {"path": "/var/tmp/pulse-*", "recursive": true},
+      {"path": "/var/tmp/.mount_*", "recursive": true},
+      {"path": "/var/tmp/flatpak-*", "recursive": true},
+      {"path": "/var/tmp/runtime-*", "recursive": true},
+      {"path": "/var/tmp/.net", "recursive": true},
+      {"path": "/var/tmp/claude*", "recursive": true},
+      {"path": "/var/tmp/codex*", "recursive": true},
+      {"path": "/var/tmp/chatgpt*", "recursive": true},
+      {"path": "/var/tmp/openai*", "recursive": true},
+      {"path": "/var/tmp/antigravity*", "recursive": true},
+      {"path": "/var/tmp/gemini*", "recursive": true},
+      {"path": "/var/tmp/cursor*", "recursive": true},
+      {"path": "/var/tmp/windsurf*", "recursive": true},
+      {"path": "/var/tmp/opencode*", "recursive": true},
+      {"path": "%TMPDIR%", "pattern": ".X*-lock"},
+      {"path": "/tmp", "pattern": ".X*-lock"}
+    ],
+    "targets": [
+      {"path": "%TMPDIR%", "minAgeMinutes": 1440},
+      {"path": "/tmp", "minAgeMinutes": 1440},
+      {"path": "/var/tmp", "minAgeMinutes": 43200}
+    ]
+  },
+  {
+    "id": "thumbnails_shaders",
+    "name": "Thumbnails and shader caches",
+    "category": "System",
+    "description": "File previews and compiled graphics shaders.",
+    "protectedNote": "Apps rebuild them as needed.",
+    "safetyTier": "Safe",
+    "targets": [
+      {"path": "%XDG_CACHE_HOME%/thumbnails"},
+      {"path": "%XDG_CACHE_HOME%/mesa_shader_cache"},
+      {"path": "%XDG_CACHE_HOME%/mesa_shader_cache_db"},
+      {"path": "%XDG_CACHE_HOME%/nvidia/GLCache"}
+    ]
+  },
+  {
+    "id": "trash",
+    "name": "Trash",
+    "category": "System",
+    "description": "Deleted files on your own drive.",
+    "protectedNote": "These files cannot be restored afterwards.",
+    "safetyTier": "Optional",
+    "enabledByDefault": false,
+    "targets": [
+      {"kind": "RecycleBin"}
+    ]
+  },
+  {
+    "id": "chrome_cache",
+    "name": "Google Chrome",
+    "category": "Browsers",
+    "description": "Cached pages and scripts of all profiles. Cleaned only while the browser is closed.",
+    "protectedNote": "Keeps sign-ins, cookies, passwords, bookmarks, history, extensions and offline web app data.",
+    "safetyTier": "Safe",
+    "apps": {"Google Chrome": ["chrome", "google-chrome"]},
+    "targets": [
+      {"path": "%XDG_CACHE_HOME%/google-chrome*", "kind": "ElectronCacheScan", "requireAppClosed": true, "keepSiteStorage": true},
+      {"path": "%XDG_CACHE_HOME%/google-chrome*/*", "kind": "ElectronCacheScan", "requireAppClosed": true, "keepSiteStorage": true},
+      {"path": "%XDG_CONFIG_HOME%/google-chrome*", "kind": "ElectronCacheScan", "requireAppClosed": true, "keepSiteStorage": true},
+      {"path": "%XDG_CONFIG_HOME%/google-chrome*/*", "kind": "ElectronCacheScan", "requireAppClosed": true, "keepSiteStorage": true},
+      {"path": "%HOME%/.var/app/com.google.Chrome/cache/google-chrome*", "kind": "ElectronCacheScan", "requireAppClosed": true, "keepSiteStorage": true},
+      {"path": "%HOME%/.var/app/com.google.Chrome/cache/google-chrome*/*", "kind": "ElectronCacheScan", "requireAppClosed": true, "keepSiteStorage": true},
+      {"path": "%HOME%/.var/app/com.google.Chrome/config/google-chrome*", "kind": "ElectronCacheScan", "requireAppClosed": true, "keepSiteStorage": true},
+      {"path": "%HOME%/.var/app/com.google.Chrome/config/google-chrome*/*", "kind": "ElectronCacheScan", "requireAppClosed": true, "keepSiteStorage": true}
+    ]
+  },
+  {
+    "id": "chromium_cache",
+    "name": "Chromium",
+    "category": "Browsers",
+    "description": "Cached pages and scripts of all profiles. Cleaned only while the browser is closed.",
+    "protectedNote": "Keeps sign-ins, cookies, passwords, bookmarks, history, extensions and offline web app data.",
+    "safetyTier": "Safe",
+    "apps": {"Chromium": ["chromium", "chromium-browser", "chrome"]},
+    "targets": [
+      {"path": "%XDG_CACHE_HOME%/chromium", "kind": "ElectronCacheScan", "requireAppClosed": true, "keepSiteStorage": true},
+      {"path": "%XDG_CACHE_HOME%/chromium/*", "kind": "ElectronCacheScan", "requireAppClosed": true, "keepSiteStorage": true},
+      {"path": "%XDG_CONFIG_HOME%/chromium", "kind": "ElectronCacheScan", "requireAppClosed": true, "keepSiteStorage": true},
+      {"path": "%XDG_CONFIG_HOME%/chromium/*", "kind": "ElectronCacheScan", "requireAppClosed": true, "keepSiteStorage": true},
+      {"path": "%HOME%/.var/app/org.chromium.Chromium/cache/chromium", "kind": "ElectronCacheScan", "requireAppClosed": true, "keepSiteStorage": true},
+      {"path": "%HOME%/.var/app/org.chromium.Chromium/cache/chromium/*", "kind": "ElectronCacheScan", "requireAppClosed": true, "keepSiteStorage": true},
+      {"path": "%HOME%/.var/app/org.chromium.Chromium/config/chromium", "kind": "ElectronCacheScan", "requireAppClosed": true, "keepSiteStorage": true},
+      {"path": "%HOME%/.var/app/org.chromium.Chromium/config/chromium/*", "kind": "ElectronCacheScan", "requireAppClosed": true, "keepSiteStorage": true},
+      {"path": "%HOME%/snap/chromium/common/chromium", "kind": "ElectronCacheScan", "requireAppClosed": true, "keepSiteStorage": true},
+      {"path": "%HOME%/snap/chromium/common/chromium/*", "kind": "ElectronCacheScan", "requireAppClosed": true, "keepSiteStorage": true},
+      {"path": "%HOME%/snap/chromium/common/.cache/chromium", "kind": "ElectronCacheScan", "requireAppClosed": true, "keepSiteStorage": true},
+      {"path": "%HOME%/snap/chromium/common/.cache/chromium/*", "kind": "ElectronCacheScan", "requireAppClosed": true, "keepSiteStorage": true}
+    ]
+  },
+  {
+    "id": "edge_cache",
+    "name": "Microsoft Edge",
+    "category": "Browsers",
+    "description": "Cached pages and scripts of all profiles. Cleaned only while the browser is closed.",
+    "protectedNote": "Keeps sign-ins, cookies, passwords, bookmarks, history, extensions and offline web app data.",
+    "safetyTier": "Safe",
+    "apps": {"Microsoft Edge": ["msedge", "microsoft-edge"]},
+    "targets": [
+      {"path": "%XDG_CACHE_HOME%/microsoft-edge*", "kind": "ElectronCacheScan", "requireAppClosed": true, "keepSiteStorage": true},
+      {"path": "%XDG_CACHE_HOME%/microsoft-edge*/*", "kind": "ElectronCacheScan", "requireAppClosed": true, "keepSiteStorage": true},
+      {"path": "%XDG_CONFIG_HOME%/microsoft-edge*", "kind": "ElectronCacheScan", "requireAppClosed": true, "keepSiteStorage": true},
+      {"path": "%XDG_CONFIG_HOME%/microsoft-edge*/*", "kind": "ElectronCacheScan", "requireAppClosed": true, "keepSiteStorage": true},
+      {"path": "%HOME%/.var/app/com.microsoft.Edge/cache/microsoft-edge*", "kind": "ElectronCacheScan", "requireAppClosed": true, "keepSiteStorage": true},
+      {"path": "%HOME%/.var/app/com.microsoft.Edge/cache/microsoft-edge*/*", "kind": "ElectronCacheScan", "requireAppClosed": true, "keepSiteStorage": true},
+      {"path": "%HOME%/.var/app/com.microsoft.Edge/config/microsoft-edge*", "kind": "ElectronCacheScan", "requireAppClosed": true, "keepSiteStorage": true},
+      {"path": "%HOME%/.var/app/com.microsoft.Edge/config/microsoft-edge*/*", "kind": "ElectronCacheScan", "requireAppClosed": true, "keepSiteStorage": true}
+    ]
+  },
+  {
+    "id": "brave_cache",
+    "name": "Brave",
+    "category": "Browsers",
+    "description": "Cached pages and scripts of all profiles. Cleaned only while the browser is closed.",
+    "protectedNote": "Keeps sign-ins, cookies, passwords, bookmarks, history, extensions and offline web app data.",
+    "safetyTier": "Safe",
+    "apps": {"Brave": ["brave", "brave-browser"]},
+    "targets": [
+      {"path": "%XDG_CACHE_HOME%/BraveSoftware/Brave-Browser*", "kind": "ElectronCacheScan", "requireAppClosed": true, "keepSiteStorage": true},
+      {"path": "%XDG_CACHE_HOME%/BraveSoftware/Brave-Browser*/*", "kind": "ElectronCacheScan", "requireAppClosed": true, "keepSiteStorage": true},
+      {"path": "%XDG_CONFIG_HOME%/BraveSoftware/Brave-Browser*", "kind": "ElectronCacheScan", "requireAppClosed": true, "keepSiteStorage": true},
+      {"path": "%XDG_CONFIG_HOME%/BraveSoftware/Brave-Browser*/*", "kind": "ElectronCacheScan", "requireAppClosed": true, "keepSiteStorage": true},
+      {"path": "%HOME%/.var/app/com.brave.Browser/cache/BraveSoftware/Brave-Browser*", "kind": "ElectronCacheScan", "requireAppClosed": true, "keepSiteStorage": true},
+      {"path": "%HOME%/.var/app/com.brave.Browser/cache/BraveSoftware/Brave-Browser*/*", "kind": "ElectronCacheScan", "requireAppClosed": true, "keepSiteStorage": true},
+      {"path": "%HOME%/.var/app/com.brave.Browser/config/BraveSoftware/Brave-Browser*", "kind": "ElectronCacheScan", "requireAppClosed": true, "keepSiteStorage": true},
+      {"path": "%HOME%/.var/app/com.brave.Browser/config/BraveSoftware/Brave-Browser*/*", "kind": "ElectronCacheScan", "requireAppClosed": true, "keepSiteStorage": true}
+    ]
+  },
+  {
+    "id": "vivaldi_cache",
+    "name": "Vivaldi",
+    "category": "Browsers",
+    "description": "Cached pages and scripts of all profiles. Cleaned only while the browser is closed.",
+    "protectedNote": "Keeps sign-ins, cookies, passwords, bookmarks, history, extensions and offline web app data.",
+    "safetyTier": "Safe",
+    "apps": {"Vivaldi": ["vivaldi", "vivaldi-bin"]},
+    "targets": [
+      {"path": "%XDG_CACHE_HOME%/vivaldi*", "kind": "ElectronCacheScan", "requireAppClosed": true, "keepSiteStorage": true},
+      {"path": "%XDG_CACHE_HOME%/vivaldi*/*", "kind": "ElectronCacheScan", "requireAppClosed": true, "keepSiteStorage": true},
+      {"path": "%XDG_CONFIG_HOME%/vivaldi*", "kind": "ElectronCacheScan", "requireAppClosed": true, "keepSiteStorage": true},
+      {"path": "%XDG_CONFIG_HOME%/vivaldi*/*", "kind": "ElectronCacheScan", "requireAppClosed": true, "keepSiteStorage": true},
+      {"path": "%HOME%/.var/app/com.vivaldi.Vivaldi/cache/vivaldi*", "kind": "ElectronCacheScan", "requireAppClosed": true, "keepSiteStorage": true},
+      {"path": "%HOME%/.var/app/com.vivaldi.Vivaldi/cache/vivaldi*/*", "kind": "ElectronCacheScan", "requireAppClosed": true, "keepSiteStorage": true},
+      {"path": "%HOME%/.var/app/com.vivaldi.Vivaldi/config/vivaldi*", "kind": "ElectronCacheScan", "requireAppClosed": true, "keepSiteStorage": true},
+      {"path": "%HOME%/.var/app/com.vivaldi.Vivaldi/config/vivaldi*/*", "kind": "ElectronCacheScan", "requireAppClosed": true, "keepSiteStorage": true}
+    ]
+  },
+  {
+    "id": "opera_cache",
+    "name": "Opera",
+    "category": "Browsers",
+    "description": "Cached pages and scripts of all profiles. Cleaned only while the browser is closed.",
+    "protectedNote": "Keeps sign-ins, cookies, passwords, bookmarks, history, extensions and offline web app data.",
+    "safetyTier": "Safe",
+    "apps": {"Opera": ["opera"]},
+    "targets": [
+      {"path": "%XDG_CACHE_HOME%/opera*", "kind": "ElectronCacheScan", "requireAppClosed": true, "keepSiteStorage": true},
+      {"path": "%XDG_CACHE_HOME%/opera*/*", "kind": "ElectronCacheScan", "requireAppClosed": true, "keepSiteStorage": true},
+      {"path": "%XDG_CONFIG_HOME%/opera*", "kind": "ElectronCacheScan", "requireAppClosed": true, "keepSiteStorage": true},
+      {"path": "%XDG_CONFIG_HOME%/opera*/*", "kind": "ElectronCacheScan", "requireAppClosed": true, "keepSiteStorage": true},
+      {"path": "%HOME%/.var/app/com.opera.Opera/cache/opera*", "kind": "ElectronCacheScan", "requireAppClosed": true, "keepSiteStorage": true},
+      {"path": "%HOME%/.var/app/com.opera.Opera/cache/opera*/*", "kind": "ElectronCacheScan", "requireAppClosed": true, "keepSiteStorage": true},
+      {"path": "%HOME%/.var/app/com.opera.Opera/config/opera*", "kind": "ElectronCacheScan", "requireAppClosed": true, "keepSiteStorage": true},
+      {"path": "%HOME%/.var/app/com.opera.Opera/config/opera*/*", "kind": "ElectronCacheScan", "requireAppClosed": true, "keepSiteStorage": true}
+    ]
+  },
+  {
+    "id": "firefox_cache",
+    "name": "Firefox",
+    "category": "Browsers",
+    "description": "Cached pages, startup files and thumbnails of all profiles. Cleaned only while Firefox is closed.",
+    "protectedNote": "Keeps sign-ins, cookies, passwords, bookmarks and history.",
+    "safetyTier": "Safe",
+    "apps": {"Firefox": ["firefox", "firefox-bin", "firefox-esr"]},
+    "targets": [
+      {"path": "%XDG_CACHE_HOME%/mozilla/firefox/*/cache2", "requireAppClosed": true},
+      {"path": "%XDG_CACHE_HOME%/mozilla/firefox/*/startupCache", "requireAppClosed": true},
+      {"path": "%XDG_CACHE_HOME%/mozilla/firefox/*/thumbnails", "requireAppClosed": true},
+      {"path": "%XDG_CACHE_HOME%/mozilla/firefox/*/jumpListCache", "requireAppClosed": true},
+      {"path": "%HOME%/snap/firefox/common/.cache/mozilla/firefox/*/cache2", "requireAppClosed": true},
+      {"path": "%HOME%/snap/firefox/common/.cache/mozilla/firefox/*/startupCache", "requireAppClosed": true},
+      {"path": "%HOME%/snap/firefox/common/.cache/mozilla/firefox/*/thumbnails", "requireAppClosed": true},
+      {"path": "%HOME%/snap/firefox/common/.cache/mozilla/firefox/*/jumpListCache", "requireAppClosed": true},
+      {"path": "%HOME%/.var/app/org.mozilla.firefox/cache/mozilla/firefox/*/cache2", "requireAppClosed": true},
+      {"path": "%HOME%/.var/app/org.mozilla.firefox/cache/mozilla/firefox/*/startupCache", "requireAppClosed": true},
+      {"path": "%HOME%/.var/app/org.mozilla.firefox/cache/mozilla/firefox/*/thumbnails", "requireAppClosed": true},
+      {"path": "%HOME%/.var/app/org.mozilla.firefox/cache/mozilla/firefox/*/jumpListCache", "requireAppClosed": true}
+    ]
+  },
+  {
+    "id": "spotify_cache",
+    "name": "Spotify",
+    "category": "Chat, music and video",
+    "description": "Web caches.",
+    "protectedNote": "Keeps your sign-in and downloaded songs.",
+    "safetyTier": "Safe",
+    "apps": {"Spotify": ["spotify"]},
+    "targets": [
+      {"path": "%XDG_CACHE_HOME%/spotify/Browser/Cache", "requireAppClosed": true},
+      {"path": "%XDG_CACHE_HOME%/spotify/Browser/Code Cache", "requireAppClosed": true},
+      {"path": "%XDG_CACHE_HOME%/spotify/Browser/GPUCache", "requireAppClosed": true}
+    ]
+  },
+  {
+    "id": "chat_cache",
+    "name": "Discord, Slack, Signal, Teams and Element",
+    "category": "Chat, music and video",
+    "description": "Web caches and logs. Cleaned only while these apps are closed.",
+    "protectedNote": "Keeps sign-ins, chats and settings.",
+    "safetyTier": "Safe",
+    "apps": {"Discord": ["Discord", "DiscordPTB", "DiscordCanary", "discord"], "Slack": ["slack"], "Signal": ["signal-desktop"], "Teams": ["teams-for-linux"], "Element": ["element-desktop"]},
+    "targets": [
+      {"path": "%XDG_CONFIG_HOME%/discord", "kind": "ElectronCacheScan", "requireAppClosed": true},
+      {"path": "%XDG_CONFIG_HOME%/discordptb", "kind": "ElectronCacheScan", "requireAppClosed": true},
+      {"path": "%XDG_CONFIG_HOME%/discordcanary", "kind": "ElectronCacheScan", "requireAppClosed": true},
+      {"path": "%XDG_CONFIG_HOME%/Slack", "kind": "ElectronCacheScan", "requireAppClosed": true},
+      {"path": "%XDG_CONFIG_HOME%/Signal", "kind": "ElectronCacheScan", "requireAppClosed": true},
+      {"path": "%XDG_CONFIG_HOME%/teams-for-linux", "kind": "ElectronCacheScan", "requireAppClosed": true},
+      {"path": "%XDG_CONFIG_HOME%/Element", "kind": "ElectronCacheScan", "requireAppClosed": true}
+    ]
+  },
+  {
+    "id": "telegram_cache",
+    "name": "Telegram",
+    "category": "Chat, music and video",
+    "description": "Photos and videos cached from chats. Cleaned only while Telegram is closed.",
+    "protectedNote": "Keeps your sign-in, chats and downloads.",
+    "safetyTier": "Safe",
+    "apps": {"Telegram": ["telegram-desktop", "Telegram"]},
+    "targets": [
+      {"path": "%XDG_DATA_HOME%/TelegramDesktop/tdata/user_data*/cache", "requireAppClosed": true},
+      {"path": "%XDG_DATA_HOME%/TelegramDesktop/tdata/user_data*/media_cache", "requireAppClosed": true},
+      {"path": "%HOME%/.var/app/org.telegram.desktop/data/TelegramDesktop/tdata/user_data*/cache", "requireAppClosed": true},
+      {"path": "%HOME%/.var/app/org.telegram.desktop/data/TelegramDesktop/tdata/user_data*/media_cache", "requireAppClosed": true}
+    ]
+  },
+  {
+    "id": "claude_cache",
+    "name": "Claude",
+    "category": "Coding and AI apps",
+    "description": "Web caches and logs. Cleaned only while the app is closed.",
+    "protectedNote": "Keeps your sign-in, sessions and projects.",
+    "safetyTier": "Safe",
+    "apps": {"Claude": ["claude", "claude-desktop"]},
+    "targets": [
+      {"path": "%XDG_CONFIG_HOME%/Claude", "kind": "ElectronCacheScan", "requireAppClosed": true}
+    ]
+  },
+  {
+    "id": "codex_chatgpt_cache",
+    "name": "Codex and ChatGPT",
+    "category": "Coding and AI apps",
+    "description": "Web caches and logs. Cleaned only while the app is closed.",
+    "protectedNote": "Keeps sessions, sandboxes, sign-in and history.",
+    "safetyTier": "Safe",
+    "apps": {"Codex": ["codex"], "ChatGPT": ["ChatGPT", "chatgpt"]},
+    "targets": [
+      {"path": "%XDG_CONFIG_HOME%/Codex", "kind": "ElectronCacheScan", "requireAppClosed": true},
+      {"path": "%XDG_CONFIG_HOME%/ChatGPT", "kind": "ElectronCacheScan", "requireAppClosed": true}
+    ]
+  },
+  {
+    "id": "antigravity_cache",
+    "name": "Antigravity",
+    "category": "Coding and AI apps",
+    "description": "Web caches and logs. Cleaned only while the app is closed.",
+    "protectedNote": "Keeps conversations, projects and settings.",
+    "safetyTier": "Safe",
+    "apps": {"Antigravity": ["antigravity", "Antigravity"]},
+    "targets": [
+      {"path": "%XDG_CONFIG_HOME%/Antigravity", "kind": "ElectronCacheScan", "requireAppClosed": true}
+    ]
+  },
+  {
+    "id": "opencode_cache",
+    "name": "OpenCode",
+    "category": "Coding and AI apps",
+    "description": "Web caches and logs. Cleaned only while the app is closed.",
+    "protectedNote": "Keeps sign-ins and settings.",
+    "safetyTier": "Safe",
+    "apps": {"OpenCode": ["opencode", "OpenCode"]},
+    "targets": [
+      {"path": "%XDG_CONFIG_HOME%/ai.opencode.desktop", "kind": "ElectronCacheScan", "requireAppClosed": true}
+    ]
+  },
+  {
+    "id": "vscode_cache",
+    "name": "VS Code, Cursor and Windsurf",
+    "category": "Coding and AI apps",
+    "description": "Editor caches and logs. Cleaned only while these editors are closed.",
+    "protectedNote": "Keeps settings, extensions, unsaved files and workspaces.",
+    "safetyTier": "Safe",
+    "apps": {"VS Code": ["code", "code-insiders", "code-oss"], "VSCodium": ["codium"], "Cursor": ["cursor"], "Windsurf": ["windsurf"]},
+    "targets": [
+      {"path": "%XDG_CONFIG_HOME%/Code", "kind": "ElectronCacheScan", "requireAppClosed": true},
+      {"path": "%XDG_CONFIG_HOME%/Code - Insiders", "kind": "ElectronCacheScan", "requireAppClosed": true},
+      {"path": "%XDG_CONFIG_HOME%/Code - OSS", "kind": "ElectronCacheScan", "requireAppClosed": true},
+      {"path": "%XDG_CONFIG_HOME%/VSCodium", "kind": "ElectronCacheScan", "requireAppClosed": true},
+      {"path": "%XDG_CONFIG_HOME%/Cursor", "kind": "ElectronCacheScan", "requireAppClosed": true},
+      {"path": "%XDG_CONFIG_HOME%/Windsurf", "kind": "ElectronCacheScan", "requireAppClosed": true}
+    ]
+  },
+  {
+    "id": "ai_work_files",
+    "name": "Old AI work files",
+    "category": "Coding and AI apps",
+    "description": "Temporary files of AI sessions, at least 30 days old. Cleaned only while these apps are closed.",
+    "protectedNote": "Keeps chats, settings and sandboxes. A session you continue after a month may miss files it made.",
+    "safetyTier": "Optional",
+    "enabledByDefault": false,
+    "apps": {"Claude": ["claude"], "Codex": ["codex"], "ChatGPT": ["ChatGPT"], "Antigravity": ["antigravity"], "Gemini": ["gemini"], "Cursor": ["cursor"], "Windsurf": ["windsurf"], "OpenCode": ["opencode"]},
+    "targets": [
+      {"path": "%TMPDIR%/claude*", "minAgeMinutes": 43200, "requireAppClosed": true},
+      {"path": "%TMPDIR%/codex*", "minAgeMinutes": 43200, "requireAppClosed": true},
+      {"path": "%TMPDIR%/chatgpt*", "minAgeMinutes": 43200, "requireAppClosed": true},
+      {"path": "%TMPDIR%/openai*", "minAgeMinutes": 43200, "requireAppClosed": true},
+      {"path": "%TMPDIR%/antigravity*", "minAgeMinutes": 43200, "requireAppClosed": true},
+      {"path": "%TMPDIR%/gemini*", "minAgeMinutes": 43200, "requireAppClosed": true},
+      {"path": "%TMPDIR%/cursor*", "minAgeMinutes": 43200, "requireAppClosed": true},
+      {"path": "%TMPDIR%/windsurf*", "minAgeMinutes": 43200, "requireAppClosed": true},
+      {"path": "%TMPDIR%/opencode*", "minAgeMinutes": 43200, "requireAppClosed": true},
+      {"path": "/tmp/claude*", "minAgeMinutes": 43200, "requireAppClosed": true},
+      {"path": "/tmp/codex*", "minAgeMinutes": 43200, "requireAppClosed": true},
+      {"path": "/tmp/chatgpt*", "minAgeMinutes": 43200, "requireAppClosed": true},
+      {"path": "/tmp/openai*", "minAgeMinutes": 43200, "requireAppClosed": true},
+      {"path": "/tmp/antigravity*", "minAgeMinutes": 43200, "requireAppClosed": true},
+      {"path": "/tmp/gemini*", "minAgeMinutes": 43200, "requireAppClosed": true},
+      {"path": "/tmp/cursor*", "minAgeMinutes": 43200, "requireAppClosed": true},
+      {"path": "/tmp/windsurf*", "minAgeMinutes": 43200, "requireAppClosed": true},
+      {"path": "/tmp/opencode*", "minAgeMinutes": 43200, "requireAppClosed": true},
+      {"path": "/var/tmp/claude*", "minAgeMinutes": 43200, "requireAppClosed": true},
+      {"path": "/var/tmp/codex*", "minAgeMinutes": 43200, "requireAppClosed": true},
+      {"path": "/var/tmp/chatgpt*", "minAgeMinutes": 43200, "requireAppClosed": true},
+      {"path": "/var/tmp/openai*", "minAgeMinutes": 43200, "requireAppClosed": true},
+      {"path": "/var/tmp/antigravity*", "minAgeMinutes": 43200, "requireAppClosed": true},
+      {"path": "/var/tmp/gemini*", "minAgeMinutes": 43200, "requireAppClosed": true},
+      {"path": "/var/tmp/cursor*", "minAgeMinutes": 43200, "requireAppClosed": true},
+      {"path": "/var/tmp/windsurf*", "minAgeMinutes": 43200, "requireAppClosed": true},
+      {"path": "/var/tmp/opencode*", "minAgeMinutes": 43200, "requireAppClosed": true}
+    ]
+  },
+  {
+    "id": "jetbrains_cache",
+    "name": "JetBrains IDEs and Android Studio",
+    "category": "Coding and AI apps",
+    "description": "Project indexes, caches and logs. Cleaned only while the IDE is closed.",
+    "protectedNote": "Keeps settings and plugins. Projects are indexed again when opened.",
+    "safetyTier": "Optional",
+    "enabledByDefault": false,
+    "apps": {"JetBrains IDE": ["idea", "pycharm", "webstorm", "rider", "clion", "goland", "phpstorm", "datagrip", "rustrover", "rubymine", "java"], "Android Studio": ["studio"]},
+    "targets": [
+      {"path": "%XDG_CACHE_HOME%/JetBrains/*/caches", "requireAppClosed": true},
+      {"path": "%XDG_CACHE_HOME%/JetBrains/*/index", "requireAppClosed": true},
+      {"path": "%XDG_CACHE_HOME%/JetBrains/*/log", "requireAppClosed": true},
+      {"path": "%XDG_CACHE_HOME%/JetBrains/*/tmp", "requireAppClosed": true},
+      {"path": "%XDG_CACHE_HOME%/Google/AndroidStudio*/caches", "requireAppClosed": true},
+      {"path": "%XDG_CACHE_HOME%/Google/AndroidStudio*/index", "requireAppClosed": true},
+      {"path": "%XDG_CACHE_HOME%/Google/AndroidStudio*/log", "requireAppClosed": true},
+      {"path": "%XDG_CACHE_HOME%/Google/AndroidStudio*/tmp", "requireAppClosed": true}
+    ]
+  },
+  {
+    "id": "steam_cache",
+    "name": "Steam",
+    "category": "Games and other apps",
+    "description": "Web caches and logs. Cleaned only while Steam is closed.",
+    "protectedNote": "Keeps games, saves and downloads.",
+    "safetyTier": "Safe",
+    "apps": {"Steam": ["steam", "steamwebhelper"]},
+    "targets": [
+      {"path": "%XDG_DATA_HOME%/Steam/config/htmlcache/Default/Cache", "requireAppClosed": true},
+      {"path": "%XDG_DATA_HOME%/Steam/config/htmlcache/Default/Code Cache", "requireAppClosed": true},
+      {"path": "%XDG_DATA_HOME%/Steam/appcache/httpcache", "requireAppClosed": true},
+      {"path": "%XDG_DATA_HOME%/Steam/logs", "requireAppClosed": true}
+    ]
+  },
+  {
+    "id": "npm_cache",
+    "name": "npm",
+    "category": "Developer downloads",
+    "description": "Downloaded npm packages and logs.",
+    "protectedNote": "Keeps tools installed through npx.",
+    "safetyTier": "Safe",
+    "targets": [
+      {"path": "%npm_config_cache%/_cacache"},
+      {"path": "%npm_config_cache%/_logs"},
+      {"path": "%HOME%/.npm/_cacache"},
+      {"path": "%HOME%/.npm/_logs"}
+    ]
+  },
+  {
+    "id": "js_package_caches",
+    "name": "Yarn, pnpm, Bun, Electron and Cypress",
+    "category": "Developer downloads",
+    "description": "Package and binary downloads.",
+    "protectedNote": "Projects keep working. The next install downloads them again.",
+    "safetyTier": "Optional",
+    "enabledByDefault": false,
+    "targets": [
+      {"path": "%YARN_CACHE_FOLDER%"},
+      {"path": "%XDG_CACHE_HOME%/yarn"},
+      {"path": "%XDG_DATA_HOME%/pnpm/store"},
+      {"path": "%HOME%/.bun/install/cache"},
+      {"path": "%XDG_CACHE_HOME%/electron"},
+      {"path": "%XDG_CACHE_HOME%/electron-builder"},
+      {"path": "%XDG_CACHE_HOME%/Cypress"}
+    ]
+  },
+  {
+    "id": "playwright_browsers",
+    "name": "Playwright and Puppeteer browsers",
+    "category": "Developer downloads",
+    "description": "Browsers downloaded for automated testing.",
+    "protectedNote": "Run \"npx playwright install\" to get them back.",
+    "safetyTier": "Optional",
+    "enabledByDefault": false,
+    "targets": [
+      {"path": "%PLAYWRIGHT_BROWSERS_PATH%"},
+      {"path": "%XDG_CACHE_HOME%/ms-playwright"},
+      {"path": "%XDG_CACHE_HOME%/puppeteer"}
+    ]
+  },
+  {
+    "id": "python_pip_uv_cache",
+    "name": "pip and uv",
+    "category": "Developer downloads",
+    "description": "Downloaded Python packages.",
+    "protectedNote": "Keeps installed packages and virtual environments. Tools started with uvx are set up again.",
+    "safetyTier": "Optional",
+    "enabledByDefault": false,
+    "apps": {"uv": ["uv", "uvx"]},
+    "targets": [
+      {"path": "%PIP_CACHE_DIR%"},
+      {"path": "%XDG_CACHE_HOME%/pip"},
+      {"path": "%UV_CACHE_DIR%", "requireAppClosed": true},
+      {"path": "%XDG_CACHE_HOME%/uv", "requireAppClosed": true}
+    ]
+  },
+  {
+    "id": "cargo_cache",
+    "name": "Rust and Cargo",
+    "category": "Developer downloads",
+    "description": "Downloaded crates.",
+    "protectedNote": "Keeps source code and installed tools. The next build downloads them again.",
+    "safetyTier": "Optional",
+    "enabledByDefault": false,
+    "targets": [
+      {"path": "%CARGO_HOME%/registry/cache"},
+      {"path": "%CARGO_HOME%/registry/src"},
+      {"path": "%HOME%/.cargo/registry/cache"},
+      {"path": "%HOME%/.cargo/registry/src"}
+    ]
+  },
+  {
+    "id": "gradle_cache",
+    "name": "Gradle",
+    "category": "Developer downloads",
+    "description": "Downloaded libraries and build results.",
+    "protectedNote": "The next Android or Java build downloads them again.",
+    "safetyTier": "Optional",
+    "enabledByDefault": false,
+    "targets": [
+      {"path": "%GRADLE_USER_HOME%/caches"},
+      {"path": "%HOME%/.gradle/caches"}
+    ]
+  },
+  {
+    "id": "nuget_cache",
+    "name": "NuGet",
+    "category": "Developer downloads",
+    "description": "Downloaded .NET packages.",
+    "protectedNote": "The next \"dotnet restore\" downloads them again.",
+    "safetyTier": "Optional",
+    "enabledByDefault": false,
+    "targets": [
+      {"path": "%NUGET_PACKAGES%"},
+      {"path": "%HOME%/.nuget/packages"},
+      {"path": "%XDG_DATA_HOME%/NuGet/v3-cache"}
+    ]
+  },
+  {
+    "id": "pub_cache",
+    "name": "Flutter and Dart packages",
+    "category": "Developer downloads",
+    "description": "Downloaded packages.",
+    "protectedNote": "Keeps globally activated tools. Run \"flutter pub get\" in a project to restore its packages.",
+    "safetyTier": "Optional",
+    "enabledByDefault": false,
+    "targets": [
+      {"path": "%PUB_CACHE%/hosted"},
+      {"path": "%PUB_CACHE%/hosted-hashes"},
+      {"path": "%PUB_CACHE%/git"},
+      {"path": "%PUB_CACHE%/_temp"},
+      {"path": "%HOME%/.pub-cache/hosted"},
+      {"path": "%HOME%/.pub-cache/hosted-hashes"},
+      {"path": "%HOME%/.pub-cache/git"},
+      {"path": "%HOME%/.pub-cache/_temp"}
+    ]
+  },
+  {
+    "id": "go_cache",
+    "name": "Go",
+    "category": "Developer downloads",
+    "description": "Build results and downloaded modules.",
+    "protectedNote": "The next build downloads and compiles them again.",
+    "safetyTier": "Optional",
+    "enabledByDefault": false,
+    "targets": [
+      {"path": "%GOCACHE%"},
+      {"path": "%XDG_CACHE_HOME%/go-build"}
+    ]
+  }
+]

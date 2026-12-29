@@ -1,12 +1,23 @@
 using System.IO;
-using System.Windows.Media;
 using Motewell.Core;
 using Xunit;
+#if DESKTOP
+using Avalonia.Media;
+using Theme = Motewell.Skin;
+#else
+using System.Windows.Media;
+#endif
 
 namespace Motewell.Tests;
 
 public sealed class ThemeTests
 {
+#if DESKTOP
+    private static Color Parse(string color) => Color.Parse(color);
+#else
+    private static Color Parse(string color) => (Color)ColorConverter.ConvertFromString(color);
+#endif
+
     public static TheoryData<bool, string, double, LookMode> Accents()
     {
         var data = new TheoryData<bool, string, double, LookMode>();
@@ -27,7 +38,7 @@ public sealed class ThemeTests
     [MemberData(nameof(Accents))]
     public void EveryAccentStaysReadable(bool dark, string accent, double tint, LookMode mode)
     {
-        var p = Theme.Create(dark, (Color)ColorConverter.ConvertFromString(accent), tint, mode);
+        var p = Theme.Create(dark, Parse(accent), tint, mode);
         void AtLeast(double wanted, string a, string b) => Assert.True(Theme.Contrast(p[a], p[b]) >= wanted, $"{a} on {b}: {Theme.Contrast(p[a], p[b]):0.00}");
 
         foreach (var surface in new[] { "Bg", "Raised", "Track" })
@@ -110,7 +121,7 @@ public sealed class ThemeTests
     [InlineData(200)]
     [InlineData(330)]
     public void Hue_ComesBackFromItsColor(double hue) =>
-        Assert.InRange(AppearancePage.HueOf((Color)ColorConverter.ConvertFromString(AppearancePage.HexOf(hue))), hue - 1, hue + 1);
+        Assert.InRange(AppearancePage.HueOf(Parse(AppearancePage.HexOf(hue))), hue - 1, hue + 1);
 
     [Fact]
     public void Wallpaper_PicksTheVividColorOverLargerGrayAreas()

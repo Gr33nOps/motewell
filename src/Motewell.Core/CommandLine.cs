@@ -59,7 +59,7 @@ public static class CliRunner
 {
     public const int Success = 0, Failure = 1, BadArguments = 2, Cancelled = 3;
 
-    public const string Usage = """
+    public static readonly string Usage = OperatingSystem.IsWindows() ? """
         Motewell cleans caches and temporary files, and frees memory.
 
           Motewell.exe                 Open the window
@@ -70,6 +70,20 @@ public static class CliRunner
           Motewell.exe --help          Show this text
 
           --out <file>                   Write the report to a file instead of the console
+
+        Exit codes: 0 done, 1 failed, 2 wrong arguments, 3 cancelled
+        """ : """
+        Motewell cleans caches and temporary files.
+
+          motewell                 Open the window
+          motewell --scan          List what can be cleaned
+          motewell --dry-run       Go through a clean without deleting anything
+          motewell --clean-safe    Clean the "safe" items without asking
+          motewell --help          Show this text
+
+          --out <file>             Write the report to a file instead of the terminal
+
+        Run it as yourself, not with sudo. It only cleans files that belong to you.
 
         Exit codes: 0 done, 1 failed, 2 wrong arguments, 3 cancelled
         """;
@@ -112,7 +126,14 @@ public static class CliRunner
 
     private static async Task<int> ReportAsync(CliCommand command, TextWriter output, TextWriter errors, RuleRepository repository, CleaningEngine engine, CancellationToken ct)
     {
-        if (command == CliCommand.FreeMemory)
+        if (command == CliCommand.FreeMemory && !OperatingSystem.IsWindows())
+        {
+            var now = Machine.ReadMemory();
+            output.WriteLine($"Available: {ByteFormatter.Format(now.AvailableBytes)} of {ByteFormatter.Format(now.TotalBytes)}");
+            output.WriteLine("Linux hands out unused memory by itself, so there is nothing for Motewell to free. Nothing was changed.");
+            return Success;
+        }
+        if (OperatingSystem.IsWindows() && command == CliCommand.FreeMemory)
         {
             // The file cache is only cleared from the window, where its cost is explained.
             var memory = await MemoryCleaner.FreeAsync(await MemoryCleaner.MeasureAsync(new SystemMonitor(), ct), clearFileCache: false, ct);
@@ -126,9 +147,10 @@ public static class CliRunner
         foreach (var warning in repository.Warnings) errors.WriteLine($"Warning: {warning}");
 
         output.WriteLine($"Motewell {typeof(CliRunner).Assembly.GetName().Version?.ToString(3)} {command switch { CliCommand.CleanSafe => "clean", CliCommand.DryRun => "dry run", _ => "scan" }}");
-        output.WriteLine($"Administrator: {(WindowsNative.IsAdministrator() ? "yes" : "no")}");
+        if (OperatingSystem.IsWindows()) output.WriteLine($"Administrator: {(Machine.IsAdministrator() ? "yes" : "no")}");
+        else if (Machine.IsAdministrator()) output.WriteLine("Running as root: only root's own files are cleaned.");
         output.WriteLine();
-        foreach (var d in WindowsNative.GetFixedDrives())
+        foreach (var d in Machine.GetFixedDrives())
             output.WriteLine($"  {d.Name} {ByteFormatter.Format(d.FreeBytes),8} free of {ByteFormatter.Format(d.TotalBytes)}  ({d.Label})");
 
         var results = await engine.ScanAllAsync(rules, ct: ct);
@@ -139,6 +161,9 @@ public static class CliRunner
             var open = r.RunningApps.Count > 0 ? $"  [open: {string.Join(", ", r.RunningApps)}]" : string.Empty;
             output.WriteLine($"  {ByteFormatter.Format(r.TotalBytes),8} {r.FileCount,8} files  {state,-9}  {r.Rule.Name}{open}");
         }
+
+        foreach (var note in results.SelectMany(r => r.Notes).Where(n => n.StartsWith("Skipped while", StringComparison.Ordinal)).Distinct())
+            output.WriteLine($"  {note}");
 
         long Sum(SafetyTier tier) => results.Where(r => r.Rule.SafetyTier == tier).Sum(r => r.TotalBytes);
         output.WriteLine();
