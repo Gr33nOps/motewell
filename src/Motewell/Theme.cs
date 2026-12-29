@@ -6,10 +6,12 @@ using Motewell.Core;
 namespace Motewell;
 
 /// <summary>
-/// The app's look. It starts from the PC (light or dark, accent colour, animations) and applies whatever the user changed on top.
+/// The app's look. Out of the box that is Motewell's own; it can also follow the PC, or be anything the user makes of it.
 /// </summary>
 public static class Theme
 {
+    // The colours of the logo.
+    private static readonly Color Navy = Rgb(0x1B2632), Steel = Rgb(0x849DB4), Honey = Rgb(0xF4C05C);
     private const string WindowsFont = "Segoe UI Variable Text, Segoe UI";
 
     public static Look Look { get; private set; } = new();
@@ -40,12 +42,12 @@ public static class Theme
         bool dark = Look.Mode switch
         {
             LookMode.Light => false,
-            LookMode.Dark or LookMode.Black => true,
+            LookMode.Motewell or LookMode.Dark or LookMode.Black => true,
             _ => ReadDword(@"Software\Microsoft\Windows\CurrentVersion\Themes\Personalize", "AppsUseLightTheme") == 0
         };
         // Someone who needs a contrast theme needs it here too, unless they chose otherwise.
-        bool contrast = SystemParameters.HighContrast && Look.Mode == LookMode.Windows;
-        foreach (var (key, color) in contrast ? HighContrast() : Create(dark, AccentOf(Look.Accent), Look.Tint, Look.Mode == LookMode.Black))
+        bool contrast = SystemParameters.HighContrast && Look.Mode is LookMode.Motewell or LookMode.Windows;
+        foreach (var (key, color) in contrast ? HighContrast() : Create(dark, AccentOf(Look.Accent), Look.Tint, Look.Mode))
         {
             if (app.Resources[key] is SolidColorBrush current && current.Color == color) continue;
             app.Resources[key] = Frozen(new SolidColorBrush(color));
@@ -72,6 +74,7 @@ public static class Theme
 
     public static Color AccentOf(string accent) => accent switch
     {
+        Look.OwnAccent => Honey,
         Look.WindowsAccent => ReadAccent(),
         Look.WallpaperAccent => Wallpaper.Accent() ?? ReadAccent(),
         _ => Look.TryParseColor(accent, out int rgb) ? Rgb(rgb) : ReadAccent()
@@ -83,10 +86,11 @@ public static class Theme
         return value;
     }
 
-    internal static Dictionary<string, Color> Create(bool dark, Color accent, double tint = 0.2, bool black = false)
+    internal static Dictionary<string, Color> Create(bool dark, Color accent, double tint = 0.2, LookMode mode = LookMode.Windows)
     {
+        bool black = mode == LookMode.Black, own = mode == LookMode.Motewell;
         // The surfaces take a trace of the accent, so they look at home next to the taskbar and title bars.
-        var plain = black ? Colors.Black : dark ? Rgb(0x1A1B1D) : Rgb(0xF6F6F7);
+        var plain = black ? Colors.Black : own ? Navy : dark ? Rgb(0x1A1B1D) : Rgb(0xF6F6F7);
         var text = dark ? Rgb(0xF3F3F1) : Rgb(0x1A1B1D);
         double amount = tint * (dark ? 0.22 : 0.16);
         var bg = Mix(plain, accent, amount);
@@ -102,9 +106,9 @@ public static class Theme
             ["Raised"] = raised,
             ["RaisedHover"] = Mix(bg, text, black ? 0.2 : 0.14),
             ["Track"] = Mix(bg, text, black ? 0.1 : 0.055),
-            ["Fill"] = Mix(bg, Mix(accent, text, 0.12), dark ? 0.36 : 0.34),
+            ["Fill"] = own ? Mix(bg, Steel, 0.45) : Mix(bg, Mix(accent, text, 0.12), dark ? 0.36 : 0.34),
             ["FillCritical"] = Mix(bg, critical, dark ? 0.62 : 0.6),
-            ["Dust"] = Mix(accent, text, dark ? 0.38 : 0.2),
+            ["Dust"] = own ? Mix(accent, text, 0.1) : Mix(accent, text, dark ? 0.38 : 0.2),
             ["Line"] = Mix(bg, text, 0.12),
             ["ControlLine"] = Readable(Mix(bg, text, 0.48), bg, text, 3.2),
             ["Text"] = text,

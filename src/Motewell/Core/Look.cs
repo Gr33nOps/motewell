@@ -3,7 +3,7 @@ using System.Text.Json.Serialization;
 namespace Motewell.Core;
 
 [JsonConverter(typeof(JsonStringEnumConverter<LookMode>))]
-public enum LookMode { Windows, Light, Dark, Black }
+public enum LookMode { Motewell, Windows, Light, Dark, Black }
 
 [JsonConverter(typeof(JsonStringEnumConverter<GaugeStyle>))]
 public enum GaugeStyle { Dust, Liquid, Blocks, Rings }
@@ -11,20 +11,21 @@ public enum GaugeStyle { Dust, Liquid, Blocks, Rings }
 [JsonConverter(typeof(JsonStringEnumConverter<LookMotion>))]
 public enum LookMotion { Windows, On, Off }
 
-/// <summary>How the window looks. The defaults follow the PC it runs on.</summary>
+/// <summary>How the window looks. The defaults are Motewell's own look, the same on every PC.</summary>
 public sealed class Look
 {
-    public const string WindowsAccent = "windows", WallpaperAccent = "wallpaper";
+    public const string OwnAccent = "motewell", WindowsAccent = "windows", WallpaperAccent = "wallpaper";
     public const double MinScale = 0.85, MaxScale = 1.4, MaxCorners = 20;
+    private const double WindowsTint = 0.2;
     public static readonly IReadOnlyList<string> AllGauges = ["Storage", "CPU", "RAM"];
 
     public LookMode Mode { get; set; }
 
-    /// <summary>"windows", "wallpaper" or a colour as #RRGGBB.</summary>
-    public string Accent { get; set; } = WindowsAccent;
+    /// <summary>"motewell", "windows", "wallpaper" or a colour as #RRGGBB.</summary>
+    public string Accent { get; set; } = OwnAccent;
 
     /// <summary>How much of the accent the background takes on, 0 to 1.</summary>
-    public double Tint { get; set; } = 0.2;
+    public double Tint { get; set; }
     public GaugeStyle Gauge { get; set; }
     public double Corners { get; set; } = 7;
     public double Scale { get; set; } = 1;
@@ -37,14 +38,22 @@ public sealed class Look
     /// <summary>The gauges on the home screen, from left to right.</summary>
     public List<string> Gauges { get; set; } = [.. AllGauges];
 
+    /// <summary>Motewell's look and the Windows look each bring their own colour, unless the user picked one.</summary>
+    public void Choose(LookMode mode)
+    {
+        if (mode == LookMode.Windows && Accent == OwnAccent) (Accent, Tint) = (WindowsAccent, Math.Max(Tint, WindowsTint));
+        if (mode == LookMode.Motewell && Accent == WindowsAccent) (Accent, Tint) = (OwnAccent, 0);
+        Mode = mode;
+    }
+
     /// <summary>Settings are a text file people can edit, so nothing in it is taken on trust.</summary>
     public void Repair()
     {
         if (!Enum.IsDefined(Mode)) Mode = default;
         if (!Enum.IsDefined(Gauge)) Gauge = default;
         if (!Enum.IsDefined(Motion)) Motion = default;
-        if (Accent is not (WindowsAccent or WallpaperAccent) && !TryParseColor(Accent, out _)) Accent = WindowsAccent;
-        Tint = Limit(Tint, 0, 1, 0.2);
+        if (Accent is not (OwnAccent or WindowsAccent or WallpaperAccent) && !TryParseColor(Accent, out _)) Accent = OwnAccent;
+        Tint = Limit(Tint, 0, 1, 0);
         Corners = Limit(Corners, 0, MaxCorners, 7);
         Scale = Limit(Scale, MinScale, MaxScale, 1);
         Font ??= string.Empty;

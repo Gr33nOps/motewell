@@ -7,16 +7,17 @@ namespace Motewell.Tests;
 
 public sealed class ThemeTests
 {
-    public static TheoryData<bool, string, double, bool> Accents()
+    public static TheoryData<bool, string, double, LookMode> Accents()
     {
-        var data = new TheoryData<bool, string, double, bool>();
-        foreach (var accent in new[] { "#8EA6BA", "#000000", "#FFFFFF", "#FFB900", "#C30052", "#0078D4", "#107C10", "#1A1B1D", "#F6F6F7", "#808080" })
+        var data = new TheoryData<bool, string, double, LookMode>();
+        foreach (var accent in new[] { "#8EA6BA", "#F4C05C", "#000000", "#FFFFFF", "#FFB900", "#C30052", "#0078D4", "#107C10", "#1A1B1D", "#F6F6F7", "#808080" })
         {
             foreach (var tint in new[] { 0, 0.2, 1 })
             {
-                data.Add(true, accent, tint, false);
-                data.Add(true, accent, tint, true);
-                data.Add(false, accent, tint, false);
+                data.Add(true, accent, tint, LookMode.Dark);
+                data.Add(true, accent, tint, LookMode.Motewell);
+                data.Add(true, accent, tint, LookMode.Black);
+                data.Add(false, accent, tint, LookMode.Light);
             }
         }
         return data;
@@ -24,9 +25,9 @@ public sealed class ThemeTests
 
     [Theory]
     [MemberData(nameof(Accents))]
-    public void EveryAccentStaysReadable(bool dark, string accent, double tint, bool black)
+    public void EveryAccentStaysReadable(bool dark, string accent, double tint, LookMode mode)
     {
-        var p = Theme.Create(dark, (Color)ColorConverter.ConvertFromString(accent), tint, black);
+        var p = Theme.Create(dark, (Color)ColorConverter.ConvertFromString(accent), tint, mode);
         void AtLeast(double wanted, string a, string b) => Assert.True(Theme.Contrast(p[a], p[b]) >= wanted, $"{a} on {b}: {Theme.Contrast(p[a], p[b]):0.00}");
 
         foreach (var surface in new[] { "Bg", "Raised", "Track" })
@@ -49,12 +50,26 @@ public sealed class ThemeTests
     {
         var look = new Look { Mode = (LookMode)9, Accent = "red-ish", Tint = double.NaN, Corners = 500, Scale = 0, Font = null!, Gauges = ["RAM", "RAM", "Toaster"] };
         look.Repair();
-        Assert.Equal((LookMode.Windows, "windows", 0.2, Look.MaxCorners, Look.MinScale, ""), (look.Mode, look.Accent, look.Tint, look.Corners, look.Scale, look.Font));
+        Assert.Equal((LookMode.Motewell, "motewell", 0.0, Look.MaxCorners, Look.MinScale, ""), (look.Mode, look.Accent, look.Tint, look.Corners, look.Scale, look.Font));
         Assert.Equal(["RAM"], look.Gauges);
 
         look.Gauges = [];
         look.Repair();
         Assert.Equal(Look.AllGauges, look.Gauges);
+    }
+
+    [Fact]
+    public void Choose_BringsTheColorOfTheModeUnlessTheUserPickedOne()
+    {
+        var look = new Look();
+        look.Choose(LookMode.Windows);
+        Assert.Equal((LookMode.Windows, "windows", 0.2), (look.Mode, look.Accent, look.Tint));
+        look.Choose(LookMode.Motewell);
+        Assert.Equal((LookMode.Motewell, "motewell", 0.0), (look.Mode, look.Accent, look.Tint));
+
+        look.Accent = "#12AB9F";
+        look.Choose(LookMode.Windows);
+        Assert.Equal("#12AB9F", look.Accent);
     }
 
     [Fact]

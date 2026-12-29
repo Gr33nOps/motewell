@@ -10,7 +10,7 @@ namespace Motewell;
 /// <summary>Where people make the app their own. Every change shows at once.</summary>
 public partial class AppearancePage : UserControl
 {
-    private static readonly string[] Colors = ["#5B9BD5", "#4DB6AC", "#7CB360", "#E0B040", "#E0804A", "#D9657B", "#A07BD0"];
+    private static readonly string[] Colors = ["#5B9BD5", "#4DB6AC", "#7CB360", "#E0804A", "#D9657B", "#A07BD0"];
 
     // Shown only where installed, so the list differs from PC to PC.
     private static readonly string[] Fonts =
@@ -33,9 +33,10 @@ public partial class AppearancePage : UserControl
             sample.Show([new Level(0.72, 0.2)]);
         }
 
+        AddSwatch(Look.OwnAccent, "Motewell color", string.Empty);
         AddSwatch(Look.WindowsAccent, "Windows color", "\uE770");
         AddSwatch(Look.WallpaperAccent, "Wallpaper color", "\uE91B");
-        string[] names = ["Blue", "Teal", "Green", "Yellow", "Orange", "Pink", "Purple"];
+        string[] names = ["Blue", "Teal", "Green", "Orange", "Pink", "Purple"];
         for (int i = 0; i < Colors.Length; i++) AddSwatch(Colors[i], names[i], string.Empty);
         Theme.Changed += ColorSwatches;
     }
@@ -61,7 +62,7 @@ public partial class AppearancePage : UserControl
     }
 
     private IEnumerable<RadioButton> Choices<T>() where T : struct, Enum =>
-        new[] { ModeWindows, ModeLight, ModeDark, ModeBlack, GaugeDust, GaugeLiquid, GaugeBlocks, GaugeRings, MotionWindows, MotionOn, MotionOff }.Where(b => b.Tag is T);
+        new[] { ModeMotewell, ModeWindows, ModeLight, ModeDark, ModeBlack, GaugeDust, GaugeLiquid, GaugeBlocks, GaugeRings, MotionWindows, MotionOn, MotionOff }.Where(b => b.Tag is T);
 
     private IEnumerable<RadioButton> Sizes()
     {
@@ -71,14 +72,22 @@ public partial class AppearancePage : UserControl
 
     private static double SizeOf(RadioButton choice) => double.Parse((string)choice.Tag, CultureInfo.InvariantCulture);
 
-    private void Change(Action change)
+    /// <param name="quietly">The change moves other controls on this page, which must not count as changes of their own.</param>
+    private void Change(Action change, bool quietly = false)
     {
         if (_loading) return;
+        _loading = quietly;
         change();
+        _loading = false;
         Changed?.Invoke();
     }
 
-    private void Mode_Checked(object sender, RoutedEventArgs e) => Change(() => _look.Mode = (LookMode)((RadioButton)sender).Tag);
+    private void Mode_Checked(object sender, RoutedEventArgs e) => Change(() =>
+    {
+        _look.Choose((LookMode)((RadioButton)sender).Tag);
+        TintSlider.Value = _look.Tint;
+        ShowAccent();
+    }, quietly: true);
     private void Gauge_Checked(object sender, RoutedEventArgs e) => Change(() => _look.Gauge = (GaugeStyle)((RadioButton)sender).Tag);
     private void Motion_Checked(object sender, RoutedEventArgs e) => Change(() => _look.Motion = (LookMotion)((RadioButton)sender).Tag);
     private void Size_Checked(object sender, RoutedEventArgs e) => Change(() => _look.Scale = SizeOf((RadioButton)sender));

@@ -63,10 +63,13 @@
     </UserControl.Resources>
 
     <DockPanel>
-        <Button x:Name="ResetButton" DockPanel.Dock="Bottom" Content="Match my PC" Height="42" FontSize="14" Margin="20,10,20,0" Click="Reset_Click" ToolTip="Undo every change made here"/>
+        <Button x:Name="ResetButton" DockPanel.Dock="Bottom" Content="Reset" Height="42" FontSize="14" Margin="20,10,20,0" Click="Reset_Click" ToolTip="Back to the look Motewell came with"/>
         <ScrollViewer VerticalScrollBarVisibility="Auto" Focusable="False">
             <StackPanel Margin="20,0,20,8">
                 <UniformGrid Rows="1" Margin="-2,6,-2,0">
+                    <RadioButton x:Name="ModeMotewell" Tag="{x:Static core:LookMode.Motewell}" Style="{StaticResource ModeChoice}" AutomationProperties.Name="Motewell theme">
+                        <StackPanel><Image Source="Assets/Motewell.ico" Width="18" Height="18" RenderOptions.BitmapScalingMode="HighQuality"/><TextBlock Text="Motewell" FontSize="12" Margin="0,5,0,0"/></StackPanel>
+                    </RadioButton>
                     <RadioButton x:Name="ModeWindows" Tag="{x:Static core:LookMode.Windows}" Style="{StaticResource ModeChoice}" AutomationProperties.Name="Windows theme" ToolTip="Same as Windows">
                         <StackPanel><TextBlock Text="&#xE770;" FontFamily="{StaticResource Icons}" FontSize="18" HorizontalAlignment="Center"/><TextBlock Text="Windows" FontSize="12" Margin="0,5,0,0"/></StackPanel>
                     </RadioButton>
