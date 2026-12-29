@@ -10,12 +10,12 @@ public sealed class ThemeTests
     public static TheoryData<bool, string, double, LookMode> Accents()
     {
         var data = new TheoryData<bool, string, double, LookMode>();
-        foreach (var accent in new[] { "#8EA6BA", "#F4C05C", "#000000", "#FFFFFF", "#FFB900", "#C30052", "#0078D4", "#107C10", "#1A1B1D", "#F6F6F7", "#808080" })
+        foreach (var accent in new[] { "#8EA6BA", "#1D6AE5", "#000000", "#FFFFFF", "#FFB900", "#C30052", "#0078D4", "#107C10", "#1A1B1D", "#F6F6F7", "#808080" })
         {
             foreach (var tint in new[] { 0, 0.2, 1 })
             {
                 data.Add(true, accent, tint, LookMode.Dark);
-                data.Add(true, accent, tint, LookMode.Motewell);
+                data.Add(false, accent, tint, LookMode.Motewell);
                 data.Add(true, accent, tint, LookMode.Black);
                 data.Add(false, accent, tint, LookMode.Light);
             }
@@ -41,9 +41,15 @@ public sealed class ThemeTests
         AtLeast(4.5, "Warning", "Bg");
         AtLeast(3, "Accent", "Bg");
         AtLeast(3, "ControlLine", "Bg");
-        AtLeast(3, "Text", "Fill"); // drive letters
-        AtLeast(3, "Text", "FillCritical");
+        foreach (var fill in new[] { "Fill", "FillWarning", "FillCritical" }) Assert.True(Theme.Contrast(Theme.On(p[fill]).Color, p[fill]) >= 4.5, fill); // drive letters
     }
+
+    [Theory]
+    [InlineData(0, Fullness.Safe)]
+    [InlineData(79.9, Fullness.Safe)]
+    [InlineData(80, Fullness.Warning)]
+    [InlineData(90, Fullness.Full)]
+    public void Fullness_GoesFromSafeToFull(double percent, Fullness expected) => Assert.Equal(expected, Level.Of(percent));
 
     [Fact]
     public void Repair_ReplacesWhatIsNotUsable()

@@ -5,15 +5,6 @@
     <Application.Resources>
         <!-- Colours come from Theme.cs, which follows the Windows theme. -->
 
-        <Storyboard x:Key="PressIn">
-            <DoubleAnimation Storyboard.TargetName="Back" Storyboard.TargetProperty="RenderTransform.ScaleX" To="0.96" Duration="0:0:0.07"/>
-            <DoubleAnimation Storyboard.TargetName="Back" Storyboard.TargetProperty="RenderTransform.ScaleY" To="0.96" Duration="0:0:0.07"/>
-        </Storyboard>
-        <Storyboard x:Key="PressOut">
-            <DoubleAnimation Storyboard.TargetName="Back" Storyboard.TargetProperty="RenderTransform.ScaleX" To="1" Duration="0:0:0.16"/>
-            <DoubleAnimation Storyboard.TargetName="Back" Storyboard.TargetProperty="RenderTransform.ScaleY" To="1" Duration="0:0:0.16"/>
-        </Storyboard>
-
         <FontFamily x:Key="Icons">Segoe Fluent Icons, Segoe MDL2 Assets</FontFamily>
 
         <Style x:Key="FocusRing">
@@ -49,15 +40,10 @@
             <Setter Property="Template">
                 <Setter.Value>
                     <ControlTemplate TargetType="Button">
-                        <Border x:Name="Back" Background="{TemplateBinding Background}" CornerRadius="{DynamicResource Corner}" Padding="{TemplateBinding Padding}" RenderTransformOrigin="0.5,0.5">
-                            <Border.RenderTransform><ScaleTransform/></Border.RenderTransform>
+                        <Border x:Name="Back" Background="{TemplateBinding Background}" CornerRadius="{DynamicResource Corner}" Padding="{TemplateBinding Padding}">
                             <ContentPresenter HorizontalAlignment="{TemplateBinding HorizontalContentAlignment}" VerticalAlignment="Center" RecognizesAccessKey="True"/>
                         </Border>
                         <ControlTemplate.Triggers>
-                            <Trigger Property="IsPressed" Value="True">
-                                <Trigger.EnterActions><BeginStoryboard Storyboard="{StaticResource PressIn}"/></Trigger.EnterActions>
-                                <Trigger.ExitActions><BeginStoryboard Storyboard="{StaticResource PressOut}"/></Trigger.ExitActions>
-                            </Trigger>
                             <Trigger Property="IsEnabled" Value="False">
                                 <Setter Property="Opacity" Value="0.45"/>
                             </Trigger>

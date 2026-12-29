@@ -20,6 +20,7 @@ public sealed class DriveVm(DriveSpaceInfo drive)
     public string ToolTip { get; } = $"{drive.Label} {drive.Name}, {ByteFormatter.Format(drive.FreeBytes)} free of {ByteFormatter.Format(drive.TotalBytes)}";
     public double UsedPercent { get; } = drive.UsedPercent;
     public bool IsCritical { get; } = drive.IsCritical;
+    public bool IsWarning { get; } = drive.IsWarning;
 }
 
 /// <summary>An app on the CPU or RAM page.</summary>

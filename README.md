@@ -4,7 +4,7 @@
 
 Cleans caches and temporary files, frees memory and shows what keeps the CPU busy, on Windows 10 and 11 (64-bit). It works offline, shows what it found before it deletes anything, and leaves logins, history and documents alone.
 
-A mote is a speck of dust. Motewell shows them lying on top of what they fill up, and blows them away.
+A mote is a speck of dust. Motewell shows how much of what fills your PC is only dust, and clears it away.
 
 ![Motewell as it comes, and three other looks](docs/looks.png)
 
@@ -14,19 +14,19 @@ Get `Motewell.exe` from the [latest release](https://github.com/Gr33nOps/motewel
 
 ## Using it
 
-Open `Motewell.exe`. It shows three separate gauges: **Storage**, **CPU** and **RAM**. The dust on top of each is what its button can deal with. A gray button means there is nothing to do. Click a gauge to see what is inside it, and press Esc or the arrow to go back.
+Open `Motewell.exe`. It shows three separate gauges: **Storage**, **CPU** and **RAM**. **Blue** means there is room to spare, **yellow** that it is getting full, and **red** that it is full. The lighter part on top is what the button below can deal with. A gray button means there is nothing to do. Click a gauge to see what is inside it, and press Esc or the arrow to go back.
 
 ### Making it yours
 
 Motewell comes with its own look. **Appearance**, in the ⋯ menu, changes it:
 
 - **Theme**: Motewell, Windows, light, dark or black. **Windows** follows your PC: light or dark, and the accent colour.
-- **Color**: Motewell's honey, the Windows accent, one taken from your wallpaper, a ready-made one, or any other by slider or code. **Background tint** sets how much of it the window takes on.
-- **Gauges**: dust, liquid, blocks or rings. Choose which ones to show and in what order.
+- **Color**: Motewell's blue, the Windows accent, one taken from your wallpaper, a ready-made one, or any other by slider or code. **Background tint** sets how much of it the window takes on.
+- **Gauges**: plain, liquid, blocks or rings. Choose which ones to show and in what order.
 - **Corners** from square to round, four **sizes**, and any of the common **fonts** you have installed.
 - **Animations** and **Always on top**.
 
-Text stays readable whatever you pick, because Motewell adjusts colours that would be too faint. **Reset** goes back to the start. Until you choose otherwise, contrast themes and turned-off animations in Windows apply here too.
+Yellow and red keep their meaning in every look. Text stays readable whatever you pick, because Motewell adjusts colours that would be too faint. **Reset** goes back to the start. Until you choose otherwise, contrast themes and turned-off animations in Windows apply here too.
 
 ### Storage
 

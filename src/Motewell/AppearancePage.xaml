@@ -55,8 +55,8 @@
             <Setter Property="Height" Value="64"/>
             <Setter Property="Track" Value="{DynamicResource RaisedHover}"/>
             <Setter Property="Fill" Value="{DynamicResource Fill}"/>
+            <Setter Property="Warning" Value="{DynamicResource FillWarning}"/>
             <Setter Property="Critical" Value="{DynamicResource FillCritical}"/>
-            <Setter Property="Dust" Value="{DynamicResource Dust}"/>
             <Setter Property="LabelBrush" Value="{DynamicResource Text}"/>
             <Setter Property="Radius" Value="{DynamicResource Radius}"/>
         </Style>
@@ -102,7 +102,7 @@
 
                 <TextBlock Text="Gauges" Style="{StaticResource Head}"/>
                 <UniformGrid Rows="1" Margin="-2,0">
-                    <RadioButton x:Name="GaugeDust" Tag="{x:Static core:GaugeStyle.Dust}" Style="{StaticResource GaugeChoice}" AutomationProperties.Name="Dust"><local:Vessel Style="{StaticResource Sample}"/></RadioButton>
+                    <RadioButton x:Name="GaugePlain" Tag="{x:Static core:GaugeStyle.Plain}" Style="{StaticResource GaugeChoice}" AutomationProperties.Name="Plain"><local:Vessel Style="{StaticResource Sample}"/></RadioButton>
                     <RadioButton x:Name="GaugeLiquid" Tag="{x:Static core:GaugeStyle.Liquid}" Style="{StaticResource GaugeChoice}" AutomationProperties.Name="Liquid"><local:Vessel Style="{StaticResource Sample}"/></RadioButton>
                     <RadioButton x:Name="GaugeBlocks" Tag="{x:Static core:GaugeStyle.Blocks}" Style="{StaticResource GaugeChoice}" AutomationProperties.Name="Blocks"><local:Vessel Style="{StaticResource Sample}"/></RadioButton>
                     <RadioButton x:Name="GaugeRings" Tag="{x:Static core:GaugeStyle.Rings}" Style="{StaticResource GaugeChoice}" AutomationProperties.Name="Rings"><local:Vessel Style="{StaticResource Sample}"/></RadioButton>

@@ -128,11 +128,11 @@ public partial class MainWindow : Window
         if (_performance.Snapshot is not { } snapshot) return;
         var memory = snapshot.Memory;
         RamNumber.Text = $"{memory.UsedPercent:0}%";
-        RamVessel.Show([new Level(memory.UsedPercent / 100, Part(_performance.IdleBytes, memory.TotalBytes), "", memory.UsedPercent >= 92)]);
+        RamVessel.Show([new Level(memory.UsedPercent / 100, Part(_performance.IdleBytes, memory.TotalBytes), "", Level.Of(memory.UsedPercent))]);
         if (_performance.IsReady)
         {
             CpuNumber.Text = $"{snapshot.CpuPercent:0}%";
-            CpuVessel.Show([new Level(snapshot.CpuPercent / 100, _performance.BusyBackgroundPercent / 100, "", snapshot.CpuPercent >= 92)]);
+            CpuVessel.Show([new Level(snapshot.CpuPercent / 100, _performance.BusyBackgroundPercent / 100, "", Level.Of(snapshot.CpuPercent))]);
         }
         SetAccessibleName(CpuTile, $"CPU, {CpuNumber.Text} used");
         SetAccessibleName(RamTile, $"RAM, {RamNumber.Text} used");
@@ -395,21 +395,21 @@ public partial class MainWindow : Window
         UpdateButtons();
     }
 
-    /// <param name="dustLeft">Share of the selected files that is still there, for the way down during a clean.</param>
-    private void ShowStorage(double dustLeft)
+    /// <param name="left">Share of the selected files that is still there, for the way down during a clean.</param>
+    private void ShowStorage(double left)
     {
         long used = _drives.Sum(d => d.UsedBytes), total = _drives.Sum(d => d.TotalBytes);
         StorageNumber.Text = total > 0 ? $"{100.0 * used / total:0}%" : "–";
         SetAccessibleName(StorageTile, $"Storage, {StorageNumber.Text} used");
 
-        var dust = new Dictionary<string, long>(StringComparer.OrdinalIgnoreCase);
+        var cleanable = new Dictionary<string, long>(StringComparer.OrdinalIgnoreCase);
         foreach (var (path, bytes) in _rows.Where(r => r.IsSelected).SelectMany(r => r.Sizes))
         {
             var drive = path.Length > 1 && path[1] == ':' ? path[..2] : string.Empty;
-            dust[drive] = dust.GetValueOrDefault(drive) + bytes;
+            cleanable[drive] = cleanable.GetValueOrDefault(drive) + bytes;
         }
         StorageVessel.Show(_drives.Take(MaxDrives).Select(d =>
-            new Level(d.UsedPercent / 100, Part((long)(dust.GetValueOrDefault(d.Name) * dustLeft), d.TotalBytes), d.Name.TrimEnd(':'), d.IsCritical)).ToList());
+            new Level(d.UsedPercent / 100, Part((long)(cleanable.GetValueOrDefault(d.Name) * left), d.TotalBytes), d.Name.TrimEnd(':'), d.IsCritical ? Fullness.Full : d.IsWarning ? Fullness.Warning : Fullness.Safe)).ToList());
     }
 
     private void Select(IReadOnlyList<RuleRowVm> rows, bool selected) => Select(rows, _ => selected);
@@ -501,7 +501,7 @@ public partial class MainWindow : Window
         {
             if (other != from && other != page) other.Visibility = Visibility.Collapsed;
         }
-        Motion.Slide(from, page, forward: !home);
+        Motion.Swap(from, page, forward: !home);
         if (page is AppsPage apps) apps.Refresh(sort: true);
         (home ? MenuButton : BackButton).Focus();
     }

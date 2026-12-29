@@ -8,7 +8,7 @@
     <UseWPF>true</UseWPF>
     <AssemblyName>Motewell</AssemblyName>
     <RootNamespace>Motewell</RootNamespace>
-    <Version>1.4.0</Version>
+    <Version>1.5.0</Version>
     <Product>Motewell</Product>
     <Description>Cleans storage, calms the CPU and frees RAM</Description>
     <ApplicationManifest>app.manifest</ApplicationManifest>

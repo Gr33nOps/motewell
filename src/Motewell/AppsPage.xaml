@@ -15,7 +15,7 @@
                     </Grid.ColumnDefinitions>
                     <Image Source="{Binding Icon}" Width="24" Height="24" HorizontalAlignment="Left" RenderOptions.BitmapScalingMode="HighQuality"/>
                     <Border x:Name="NoIcon" Width="24" Height="24" CornerRadius="{DynamicResource CornerSmall}" Background="{DynamicResource Fill}" HorizontalAlignment="Left" Visibility="Collapsed">
-                        <TextBlock x:Name="Letter" Text="{Binding Initial}" FontSize="12" FontWeight="SemiBold" HorizontalAlignment="Center" VerticalAlignment="Center"/>
+                        <TextBlock x:Name="Letter" Text="{Binding Initial}" FontSize="12" FontWeight="SemiBold" Foreground="{DynamicResource OnAccent}" HorizontalAlignment="Center" VerticalAlignment="Center"/>
                     </Border>
                     <StackPanel Grid.Column="1" VerticalAlignment="Center">
                         <TextBlock x:Name="AppName" Text="{Binding Name}" TextTrimming="CharacterEllipsis"/>

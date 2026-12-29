@@ -7,37 +7,23 @@ namespace Motewell;
 /// <summary>The few movements the app uses. All of them jump straight to the end when Windows animations are off.</summary>
 public static class Motion
 {
-    private static readonly IEasingFunction Out = new CubicEase { EasingMode = EasingMode.EaseOut };
+    internal static readonly IEasingFunction Out = new CubicEase { EasingMode = EasingMode.EaseOut };
 
-    /// <summary>Pages lie side by side: a detail page comes in from the right while the one before it moves back a little.</summary>
-    public static void Slide(FrameworkElement from, FrameworkElement to, bool forward)
+    /// <summary>Swaps pages: the new one fades in while settling into place, from the right going in and from the left coming back.</summary>
+    public static void Swap(FrameworkElement from, FrameworkElement to, bool forward)
     {
-        double width = Math.Max(from.ActualWidth, 1);
-        var (front, back) = forward ? (to, from) : (from, to);
-        System.Windows.Controls.Panel.SetZIndex(front, 1);
-        System.Windows.Controls.Panel.SetZIndex(back, 0);
+        from.Visibility = Visibility.Collapsed;
         to.Visibility = Visibility.Visible;
-        from.IsHitTestVisible = false;
-        to.IsHitTestVisible = true;
-        Move(front, forward ? width : 0, forward ? 0 : width, () =>
-        {
-            if (!from.IsHitTestVisible) from.Visibility = Visibility.Collapsed;
-        });
-        Move(back, forward ? 0 : -width / 4, forward ? -width / 4 : 0, null);
-    }
-
-    private static void Move(FrameworkElement element, double start, double end, Action? done)
-    {
-        var shift = new TranslateTransform(end, 0);
-        element.RenderTransform = shift;
         if (!Theme.Animates)
         {
-            done?.Invoke();
+            to.RenderTransform = Transform.Identity;
             return;
         }
-        var animation = new DoubleAnimation(start, end, TimeSpan.FromMilliseconds(260)) { EasingFunction = Out };
-        if (done is not null) animation.Completed += (_, _) => done();
-        shift.BeginAnimation(TranslateTransform.XProperty, animation);
+        var shift = new TranslateTransform();
+        to.RenderTransform = shift;
+        var time = TimeSpan.FromMilliseconds(180);
+        to.BeginAnimation(UIElement.OpacityProperty, new DoubleAnimation(0, 1, time) { FillBehavior = FillBehavior.Stop });
+        shift.BeginAnimation(TranslateTransform.XProperty, new DoubleAnimation(forward ? 16 : -16, 0, time) { EasingFunction = Out });
     }
 
     /// <summary>Brings a message up from the bottom edge, or takes it away again.</summary>

@@ -20,8 +20,8 @@
         <Style x:Key="ThemedVessel" TargetType="local:Vessel">
             <Setter Property="Track" Value="{DynamicResource Track}"/>
             <Setter Property="Fill" Value="{DynamicResource Fill}"/>
+            <Setter Property="Warning" Value="{DynamicResource FillWarning}"/>
             <Setter Property="Critical" Value="{DynamicResource FillCritical}"/>
-            <Setter Property="Dust" Value="{DynamicResource Dust}"/>
             <Setter Property="LabelBrush" Value="{DynamicResource Text}"/>
             <Setter Property="Radius" Value="{DynamicResource Radius}"/>
         </Style>
@@ -37,14 +37,12 @@
             <Setter Property="Template">
                 <Setter.Value>
                     <ControlTemplate TargetType="Button">
-                        <Border x:Name="Back" Background="Transparent" RenderTransformOrigin="0.5,1">
-                            <Border.RenderTransform><ScaleTransform/></Border.RenderTransform>
+                        <Border x:Name="Back" Background="Transparent">
                             <ContentPresenter/>
                         </Border>
                         <ControlTemplate.Triggers>
                             <Trigger Property="IsPressed" Value="True">
-                                <Trigger.EnterActions><BeginStoryboard Storyboard="{StaticResource PressIn}"/></Trigger.EnterActions>
-                                <Trigger.ExitActions><BeginStoryboard Storyboard="{StaticResource PressOut}"/></Trigger.ExitActions>
+                                <Setter TargetName="Back" Property="Opacity" Value="0.75"/>
                             </Trigger>
                         </ControlTemplate.Triggers>
                     </ControlTemplate>
@@ -203,12 +201,16 @@
                         <DataTemplate DataType="{x:Type local:DriveVm}">
                             <StackPanel Margin="6,0" ToolTip="{Binding ToolTip}">
                                 <TextBlock Text="{Binding Name}" FontWeight="SemiBold" FontSize="12"/>
-                                <ProgressBar x:Name="Bar" Value="{Binding UsedPercent, Mode=OneWay}" Foreground="{DynamicResource TextFaint}" Margin="0,4,0,3" AutomationProperties.Name="{Binding ToolTip}"/>
+                                <ProgressBar x:Name="Bar" Value="{Binding UsedPercent, Mode=OneWay}" Foreground="{DynamicResource Fill}" Margin="0,4,0,3" AutomationProperties.Name="{Binding ToolTip}"/>
                                 <TextBlock x:Name="Free" Text="{Binding FreeText}" FontSize="11" Foreground="{DynamicResource TextSoft}" TextTrimming="CharacterEllipsis"/>
                             </StackPanel>
                             <DataTemplate.Triggers>
+                                <DataTrigger Binding="{Binding IsWarning}" Value="True">
+                                    <Setter TargetName="Bar" Property="Foreground" Value="{DynamicResource FillWarning}"/>
+                                    <Setter TargetName="Free" Property="Foreground" Value="{DynamicResource Warning}"/>
+                                </DataTrigger>
                                 <DataTrigger Binding="{Binding IsCritical}" Value="True">
-                                    <Setter TargetName="Bar" Property="Foreground" Value="{DynamicResource Critical}"/>
+                                    <Setter TargetName="Bar" Property="Foreground" Value="{DynamicResource FillCritical}"/>
                                     <Setter TargetName="Free" Property="Foreground" Value="{DynamicResource Critical}"/>
                                 </DataTrigger>
                             </DataTemplate.Triggers>

@@ -10,7 +10,7 @@ namespace Motewell;
 /// <summary>Where people make the app their own. Every change shows at once.</summary>
 public partial class AppearancePage : UserControl
 {
-    private static readonly string[] Colors = ["#5B9BD5", "#4DB6AC", "#7CB360", "#E0804A", "#D9657B", "#A07BD0"];
+    private static readonly string[] Colors = ["#E0B040", "#4DB6AC", "#7CB360", "#E0804A", "#D9657B", "#A07BD0"];
 
     // Shown only where installed, so the list differs from PC to PC.
     private static readonly string[] Fonts =
@@ -36,7 +36,7 @@ public partial class AppearancePage : UserControl
         AddSwatch(Look.OwnAccent, "Motewell color", string.Empty);
         AddSwatch(Look.WindowsAccent, "Windows color", "\uE770");
         AddSwatch(Look.WallpaperAccent, "Wallpaper color", "\uE91B");
-        string[] names = ["Blue", "Teal", "Green", "Orange", "Pink", "Purple"];
+        string[] names = ["Yellow", "Teal", "Green", "Orange", "Pink", "Purple"];
         for (int i = 0; i < Colors.Length; i++) AddSwatch(Colors[i], names[i], string.Empty);
         Theme.Changed += ColorSwatches;
     }
@@ -62,7 +62,7 @@ public partial class AppearancePage : UserControl
     }
 
     private IEnumerable<RadioButton> Choices<T>() where T : struct, Enum =>
-        new[] { ModeMotewell, ModeWindows, ModeLight, ModeDark, ModeBlack, GaugeDust, GaugeLiquid, GaugeBlocks, GaugeRings, MotionWindows, MotionOn, MotionOff }.Where(b => b.Tag is T);
+        new[] { ModeMotewell, ModeWindows, ModeLight, ModeDark, ModeBlack, GaugePlain, GaugeLiquid, GaugeBlocks, GaugeRings, MotionWindows, MotionOn, MotionOff }.Where(b => b.Tag is T);
 
     private IEnumerable<RadioButton> Sizes()
     {
@@ -111,7 +111,7 @@ public partial class AppearancePage : UserControl
         {
             var color = Theme.AccentOf((string)swatch.Tag);
             swatch.Background = new SolidColorBrush(color);
-            if (swatch.Content is TextBlock glyph) glyph.Foreground = Theme.Contrast(color, System.Windows.Media.Colors.White) > Theme.Contrast(color, System.Windows.Media.Colors.Black) ? Brushes.White : Brushes.Black;
+            if (swatch.Content is TextBlock glyph) glyph.Foreground = Theme.On(color);
         }
     }
 

@@ -10,8 +10,7 @@ namespace Motewell;
 /// </summary>
 public static class Theme
 {
-    // The colours of the logo.
-    private static readonly Color Navy = Rgb(0x1B2632), Steel = Rgb(0x849DB4), Honey = Rgb(0xF4C05C);
+    private static readonly Color OwnBlue = Rgb(0x1D6AE5), Yellow = Rgb(0xFFC22E), Red = Rgb(0xF0403F);
     private const string WindowsFont = "Segoe UI Variable Text, Segoe UI";
 
     public static Look Look { get; private set; } = new();
@@ -42,7 +41,8 @@ public static class Theme
         bool dark = Look.Mode switch
         {
             LookMode.Light => false,
-            LookMode.Motewell or LookMode.Dark or LookMode.Black => true,
+            LookMode.Motewell => false,
+            LookMode.Dark or LookMode.Black => true,
             _ => ReadDword(@"Software\Microsoft\Windows\CurrentVersion\Themes\Personalize", "AppsUseLightTheme") == 0
         };
         // Someone who needs a contrast theme needs it here too, unless they chose otherwise.
@@ -74,11 +74,14 @@ public static class Theme
 
     public static Color AccentOf(string accent) => accent switch
     {
-        Look.OwnAccent => Honey,
+        Look.OwnAccent => OwnBlue,
         Look.WindowsAccent => ReadAccent(),
         Look.WallpaperAccent => Wallpaper.Accent() ?? ReadAccent(),
         _ => Look.TryParseColor(accent, out int rgb) ? Rgb(rgb) : ReadAccent()
     };
+
+    /// <summary>Black or white, whichever reads better on the colour.</summary>
+    internal static SolidColorBrush On(Color color) => Contrast(color, Colors.White) >= Contrast(color, Colors.Black) ? Brushes.White : Brushes.Black;
 
     private static T Frozen<T>(T value) where T : Freezable
     {
@@ -90,7 +93,7 @@ public static class Theme
     {
         bool black = mode == LookMode.Black, own = mode == LookMode.Motewell;
         // The surfaces take a trace of the accent, so they look at home next to the taskbar and title bars.
-        var plain = black ? Colors.Black : own ? Navy : dark ? Rgb(0x1A1B1D) : Rgb(0xF6F6F7);
+        var plain = black ? Colors.Black : own ? Rgb(0xF7FAFD) : mode == LookMode.Dark ? Rgb(0x0D1117) : dark ? Rgb(0x1A1B1D) : Rgb(0xF6F6F7);
         var text = dark ? Rgb(0xF3F3F1) : Rgb(0x1A1B1D);
         double amount = tint * (dark ? 0.22 : 0.16);
         var bg = Mix(plain, accent, amount);
@@ -98,7 +101,7 @@ public static class Theme
         while (Contrast(bg, text) < 11.5 && amount > 0) bg = Mix(plain, accent, amount = Math.Max(0, amount - 0.02));
         var raised = Mix(bg, text, black ? 0.13 : 0.08);
         accent = Readable(accent, bg, text, dark ? 3.2 : 4.6);
-        var critical = Readable(dark ? Rgb(0xF47068) : Rgb(0xC2281F), bg, text, 4.6);
+        var critical = Readable(dark ? Rgb(0xFF6B66) : Rgb(0xC2281F), bg, text, 4.6);
         return new()
         {
             ["Bg"] = bg,
@@ -106,9 +109,10 @@ public static class Theme
             ["Raised"] = raised,
             ["RaisedHover"] = Mix(bg, text, black ? 0.2 : 0.14),
             ["Track"] = Mix(bg, text, black ? 0.1 : 0.055),
-            ["Fill"] = own ? Mix(bg, Steel, 0.45) : Mix(bg, Mix(accent, text, 0.12), dark ? 0.36 : 0.34),
-            ["FillCritical"] = Mix(bg, critical, dark ? 0.62 : 0.6),
-            ["Dust"] = own ? Mix(accent, text, 0.1) : Mix(accent, text, dark ? 0.38 : 0.2),
+            // Room to spare, getting full, full. Yellow and red mean the same in every look.
+            ["Fill"] = accent,
+            ["FillWarning"] = Yellow,
+            ["FillCritical"] = Red,
             ["Line"] = Mix(bg, text, 0.12),
             ["ControlLine"] = Readable(Mix(bg, text, 0.48), bg, text, 3.2),
             ["Text"] = text,
@@ -117,8 +121,8 @@ public static class Theme
             ["Accent"] = accent,
             ["AccentHover"] = Mix(accent, text, 0.16),
             ["AccentPressed"] = Mix(accent, bg, 0.18),
-            ["OnAccent"] = Contrast(accent, Colors.White) > Contrast(accent, Colors.Black) ? Colors.White : Colors.Black,
-            ["Warning"] = Readable(dark ? Rgb(0xF0A05A) : Rgb(0xA84F00), bg, text, 4.6),
+            ["OnAccent"] = On(accent).Color,
+            ["Warning"] = Readable(dark ? Yellow : Rgb(0x8F5B00), bg, text, 4.6),
             ["Critical"] = critical
         };
     }
@@ -128,8 +132,8 @@ public static class Theme
         Color window = SystemColors.WindowColor, text = SystemColors.WindowTextColor, accent = SystemColors.HighlightColor;
         var palette = new Dictionary<string, Color>();
         foreach (var key in new[] { "Bg", "Panel", "Raised", "Track" }) palette[key] = window;
-        foreach (var key in new[] { "Text", "TextSoft", "TextFaint", "Line", "ControlLine", "Fill", "FillCritical", "Warning", "Critical" }) palette[key] = text;
-        foreach (var key in new[] { "Accent", "Dust", "AccentHover", "AccentPressed" }) palette[key] = accent;
+        foreach (var key in new[] { "Text", "TextSoft", "TextFaint", "Line", "ControlLine", "Fill", "FillWarning", "FillCritical", "Warning", "Critical" }) palette[key] = text;
+        foreach (var key in new[] { "Accent", "AccentHover", "AccentPressed" }) palette[key] = accent;
         palette["RaisedHover"] = SystemColors.ControlColor;
         palette["OnAccent"] = SystemColors.HighlightTextColor;
         return palette;

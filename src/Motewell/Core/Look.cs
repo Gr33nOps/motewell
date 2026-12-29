@@ -6,7 +6,7 @@ namespace Motewell.Core;
 public enum LookMode { Motewell, Windows, Light, Dark, Black }
 
 [JsonConverter(typeof(JsonStringEnumConverter<GaugeStyle>))]
-public enum GaugeStyle { Dust, Liquid, Blocks, Rings }
+public enum GaugeStyle { /* its name in saved settings */ [JsonStringEnumMemberName("Dust")] Plain, Liquid, Blocks, Rings }
 
 [JsonConverter(typeof(JsonStringEnumConverter<LookMotion>))]
 public enum LookMotion { Windows, On, Off }
