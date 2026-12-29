@@ -3,7 +3,7 @@
     "id": "user_temp",
     "name": "Temporary files",
     "category": "Windows",
-    "description": "Leftovers from installers and apps, at least a day old.",
+    "description": "Leftovers from installers and apps, at least a day old, including unpacked app copies that are not in use.",
     "protectedNote": "Keeps anything created or changed in the last 24 hours, and files in use.",
     "safetyTier": "Safe",
     "excludeNames": [
@@ -11,7 +11,9 @@
     ],
     "targets": [
       {"path": "%TEMP%", "minAgeMinutes": 1440},
-      {"path": "%LOCALAPPDATA%\\Temp", "minAgeMinutes": 1440}
+      {"path": "%LOCALAPPDATA%\\Temp", "minAgeMinutes": 1440},
+      {"path": "%TEMP%\\.net", "kind": "UnpackedApps", "minAgeMinutes": 1440},
+      {"path": "%LOCALAPPDATA%\\Temp\\.net", "kind": "UnpackedApps", "minAgeMinutes": 1440}
     ]
   },
   {

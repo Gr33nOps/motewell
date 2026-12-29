@@ -49,7 +49,7 @@ internal static partial class CleaningPlan
                 RunningApps = RunningApps.Find(rule, runningProcesses),
                 ForeignRoots = IsCommunity(rule) ? allRoots : ownRoots
             };
-            Resolve(plan);
+            Resolve(plan, runningProcesses);
             planned[i] = plan;
         });
 
@@ -93,7 +93,7 @@ internal static partial class CleaningPlan
 
     private static bool IsCommunity(CleaningRule rule) => rule.Source == "Winapp2";
 
-    private static void Resolve(PlannedRule plan)
+    private static void Resolve(PlannedRule plan, IReadOnlySet<string> runningProcesses)
     {
         var rule = plan.Rule;
         bool appRunning = plan.RunningApps.Count > 0;
@@ -125,6 +125,25 @@ internal static partial class CleaningPlan
                 {
                     foreach (var cache in FindElectronCaches(root, includeSiteStorage: !target.KeepSiteStorage && !appRunning))
                         AddFolder(new PlannedFolder(cache, null, true, target.MinAgeMinutes));
+                }
+                else if (target.Kind == TargetKind.UnpackedApps)
+                {
+                    foreach (var app in Expand(Path.Combine(root, "*")))
+                    {
+                        var name = Path.GetFileName(app);
+                        IReadOnlySet<string>? inUse = null;
+                        bool open = runningProcesses.Contains(name);
+                        if (open && (inUse = RunningApps.FoldersInUse(name, app)) is null)
+                        {
+                            AddNote($"Skipped while {name} is open: {app}");
+                            continue;
+                        }
+                        // While the app is open, its other copies are left over from earlier versions.
+                        foreach (var copy in open ? Expand(Path.Combine(app, "*")).Where(c => !inUse!.Contains(c)) : [app])
+                        {
+                            if (PathGuard.TryResolveTarget(copy, out var real, out _)) AddFolder(new PlannedFolder(real, null, true, target.MinAgeMinutes));
+                        }
+                    }
                 }
                 else
                 {

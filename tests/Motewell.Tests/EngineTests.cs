@@ -172,6 +172,39 @@ public sealed class EngineTests : TestSandbox
     }
 
     [Fact]
+    public async Task UnpackedApps_GoOnceOld_UnlessTheAppIsOpen()
+    {
+        var day = TimeSpan.FromDays(2);
+        var old = Write(@"temp\.net\Closed\v1\a.dll", 10, day);
+        var fresh = Write(@"temp\.net\Closed\v2\a.dll", 100);
+        var open = Write(@"temp\.net\Open\v1\a.dll", 1000, day);
+        var other = Write(@"temp\left.tmp", 1, day);
+        var rule = Rule("t",
+            new RuleTarget { Path = In("temp"), MinAgeMinutes = 1440 },
+            new RuleTarget { Path = In("temp", ".net"), Kind = TargetKind.UnpackedApps, MinAgeMinutes = 1440 });
+        rule.ExcludeNames = [".net"];
+
+        var scan = Engine("open").ScanRule(rule);
+        Assert.Equal(11, scan.TotalBytes);
+        Assert.Contains("while Open is open", scan.Notes.Single());
+
+        await Engine("open").CleanRulesAsync([rule], false);
+        Assert.False(File.Exists(old));
+        Assert.False(File.Exists(other));
+        Assert.True(File.Exists(fresh));
+        Assert.True(File.Exists(open));
+    }
+
+    [Fact]
+    public void FoldersInUse_FindsWhereARunningProgramLoadedItsFiles()
+    {
+        using var self = System.Diagnostics.Process.GetCurrentProcess();
+        var program = Path.GetDirectoryName(self.MainModule!.FileName)!;
+        Assert.Contains(program, RunningApps.FoldersInUse(self.ProcessName, Path.GetDirectoryName(program)!) ?? new HashSet<string>(), StringComparer.OrdinalIgnoreCase);
+        Assert.Null(RunningApps.FoldersInUse(self.ProcessName, Sandbox));
+    }
+
+    [Fact]
     public void Browsers_NeverLoseOfflineWebAppData()
     {
         Write(@"p\Service Worker\CacheStorage\song", 10);

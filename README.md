@@ -72,7 +72,7 @@ F5 scans again and Ctrl+F searches the storage list.
 - Cookies, saved logins, history, bookmarks, local storage and extension data. In browsers and browser-based apps only known cache folders are cleaned.
 - Conversations, projects and sessions of Antigravity, Claude and Codex.
 - Anything behind a junction or symbolic link found inside a folder being cleaned.
-- Temporary files created or changed in the last 24 hours.
+- Temporary files created or changed in the last 24 hours, and the unpacked copies that open apps are using.
 - Files that are in use. They are skipped and counted.
 
 These limits also apply to your own folders and to imported rules.

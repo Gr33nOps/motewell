@@ -26,7 +26,10 @@ public enum TargetKind
     RecycleBin,
 
     /// <summary>Only the known cache folders of a Chromium/Electron profile, never its sign-ins or databases.</summary>
-    ElectronCacheScan
+    ElectronCacheScan,
+
+    /// <summary>The copies that single-file .NET apps unpack for themselves, one folder per app, except the ones in use. A missing copy is unpacked again at the next start.</summary>
+    UnpackedApps
 }
 
 public sealed class RuleTarget
