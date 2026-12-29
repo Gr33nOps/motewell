@@ -1,0 +1,106 @@
+using System.IO;
+using System.Windows.Media;
+using Motewell.Core;
+using Xunit;
+
+namespace Motewell.Tests;
+
+public sealed class ThemeTests
+{
+    public static TheoryData<bool, string, double, bool> Accents()
+    {
+        var data = new TheoryData<bool, string, double, bool>();
+        foreach (var accent in new[] { "#8EA6BA", "#000000", "#FFFFFF", "#FFB900", "#C30052", "#0078D4", "#107C10", "#1A1B1D", "#F6F6F7", "#808080" })
+        {
+            foreach (var tint in new[] { 0, 0.2, 1 })
+            {
+                data.Add(true, accent, tint, false);
+                data.Add(true, accent, tint, true);
+                data.Add(false, accent, tint, false);
+            }
+        }
+        return data;
+    }
+
+    [Theory]
+    [MemberData(nameof(Accents))]
+    public void EveryAccentStaysReadable(bool dark, string accent, double tint, bool black)
+    {
+        var p = Theme.Create(dark, (Color)ColorConverter.ConvertFromString(accent), tint, black);
+        void AtLeast(double wanted, string a, string b) => Assert.True(Theme.Contrast(p[a], p[b]) >= wanted, $"{a} on {b}: {Theme.Contrast(p[a], p[b]):0.00}");
+
+        foreach (var surface in new[] { "Bg", "Raised", "Track" })
+        {
+            AtLeast(4.5, "Text", surface);
+            AtLeast(4.5, "TextSoft", surface);
+        }
+        AtLeast(4.5, "TextFaint", "Bg");
+        AtLeast(4.5, "OnAccent", "Accent");
+        AtLeast(4.5, "Critical", "Bg");
+        AtLeast(4.5, "Warning", "Bg");
+        AtLeast(3, "Accent", "Bg");
+        AtLeast(3, "ControlLine", "Bg");
+        AtLeast(3, "Text", "Fill"); // drive letters
+        AtLeast(3, "Text", "FillCritical");
+    }
+
+    [Fact]
+    public void Repair_ReplacesWhatIsNotUsable()
+    {
+        var look = new Look { Mode = (LookMode)9, Accent = "red-ish", Tint = double.NaN, Corners = 500, Scale = 0, Font = null!, Gauges = ["RAM", "RAM", "Toaster"] };
+        look.Repair();
+        Assert.Equal((LookMode.Windows, "windows", 0.2, Look.MaxCorners, Look.MinScale, ""), (look.Mode, look.Accent, look.Tint, look.Corners, look.Scale, look.Font));
+        Assert.Equal(["RAM"], look.Gauges);
+
+        look.Gauges = [];
+        look.Repair();
+        Assert.Equal(Look.AllGauges, look.Gauges);
+    }
+
+    [Fact]
+    public void Look_SurvivesSavingAndLoading()
+    {
+        var folder = Directory.CreateTempSubdirectory("Motewell_Look_").FullName;
+        try
+        {
+            var repo = new RuleRepository(appDataDir: folder);
+            repo.SaveSettings(new UserSettings { Look = new Look { Mode = LookMode.Black, Accent = "#12AB9F", Gauge = GaugeStyle.Rings, Gauges = ["RAM", "Storage"], Font = "Georgia", Scale = 1.2 } });
+            var look = repo.LoadSettings().Look;
+            Assert.Equal((LookMode.Black, "#12AB9F", GaugeStyle.Rings, "Georgia", 1.2), (look.Mode, look.Accent, look.Gauge, look.Font, look.Scale));
+            Assert.Equal(["RAM", "Storage"], look.Gauges);
+        }
+        finally
+        {
+            Directory.Delete(folder, recursive: true);
+        }
+    }
+
+    [Theory]
+    [InlineData("#5B9BD5", true)]
+    [InlineData("5b9bd5", true)]
+    [InlineData("#5B9BD", false)]
+    [InlineData("+5B9BD", false)]
+    [InlineData(null, false)]
+    public void Colors_AreReadStrictly(string? text, bool valid) => Assert.Equal(valid, Look.TryParseColor(text, out _));
+
+    [Theory]
+    [InlineData(0)]
+    [InlineData(45)]
+    [InlineData(200)]
+    [InlineData(330)]
+    public void Hue_ComesBackFromItsColor(double hue) =>
+        Assert.InRange(AppearancePage.HueOf((Color)ColorConverter.ConvertFromString(AppearancePage.HexOf(hue))), hue - 1, hue + 1);
+
+    [Fact]
+    public void Wallpaper_PicksTheVividColorOverLargerGrayAreas()
+    {
+        var pixels = new byte[400 * 4];
+        for (int i = 0; i < 400; i++)
+        {
+            bool orange = i % 10 == 0;
+            (pixels[i * 4], pixels[i * 4 + 1], pixels[i * 4 + 2]) = orange ? ((byte)30, (byte)120, (byte)230) : ((byte)90, (byte)90, (byte)92);
+        }
+        Assert.Equal(Color.FromRgb(230, 120, 30), Wallpaper.MostVivid(pixels));
+        Assert.Null(Wallpaper.MostVivid(new byte[400]));
+    }
+}

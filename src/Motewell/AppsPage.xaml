@@ -1,0 +1,79 @@
+<UserControl x:Class="Motewell.AppsPage"
+             xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:local="clr-namespace:Motewell" Background="{DynamicResource Bg}">
+    <UserControl.Resources>
+        <DataTemplate DataType="{x:Type local:AppRowVm}">
+            <Border x:Name="Row" Background="Transparent" CornerRadius="{DynamicResource Corner}" Margin="10,0" Padding="8,6" ToolTip="{Binding ToolTip}">
+                <Grid>
+                    <Grid.ColumnDefinitions>
+                        <ColumnDefinition Width="36"/>
+                        <ColumnDefinition Width="*"/>
+                        <ColumnDefinition Width="Auto"/>
+                        <ColumnDefinition Width="Auto"/>
+                        <ColumnDefinition Width="34"/>
+                    </Grid.ColumnDefinitions>
+                    <Image Source="{Binding Icon}" Width="24" Height="24" HorizontalAlignment="Left" RenderOptions.BitmapScalingMode="HighQuality"/>
+                    <Border x:Name="NoIcon" Width="24" Height="24" CornerRadius="{DynamicResource CornerSmall}" Background="{DynamicResource Fill}" HorizontalAlignment="Left" Visibility="Collapsed">
+                        <TextBlock x:Name="Letter" Text="{Binding Initial}" FontSize="12" FontWeight="SemiBold" HorizontalAlignment="Center" VerticalAlignment="Center"/>
+                    </Border>
+                    <StackPanel Grid.Column="1" VerticalAlignment="Center">
+                        <TextBlock x:Name="AppName" Text="{Binding Name}" TextTrimming="CharacterEllipsis"/>
+                        <ProgressBar x:Name="Bar" Value="{Binding Share, Mode=OneWay}" Height="3" Margin="0,4,0,0" Background="Transparent" Foreground="{DynamicResource Fill}" Focusable="False"/>
+                    </StackPanel>
+                    <TextBlock Grid.Column="2" Text="{Binding AmountText}" MinWidth="58" TextAlignment="Right" Margin="8,0,4,0" VerticalAlignment="Center" FontWeight="SemiBold" Typography.NumeralAlignment="Tabular"/>
+                    <Border x:Name="SpeedCell" Grid.Column="3"><Button x:Name="Speed" Content="{Binding SpeedAction}" Style="{StaticResource QuietButton}" FontSize="12" Width="74" Padding="4" Click="Speed_Click" AutomationProperties.Name="{Binding SpeedLabel}"/></Border>
+                    <Button x:Name="CloseApp" Grid.Column="4" Content="&#xE711;" Style="{StaticResource IconButton}" FontSize="11" Width="30" Height="30" HorizontalAlignment="Right" IsEnabled="{Binding CanClose}" Click="Close_Click" AutomationProperties.Name="{Binding CloseLabel}" ToolTip="{Binding CloseLabel}"/>
+                </Grid>
+            </Border>
+            <DataTemplate.Triggers>
+                <DataTrigger Binding="{Binding IsCpu}" Value="False"><Setter TargetName="SpeedCell" Property="Visibility" Value="Collapsed"/></DataTrigger>
+                <DataTrigger Binding="{Binding HasIcon}" Value="False"><Setter TargetName="NoIcon" Property="Visibility" Value="Visible"/></DataTrigger>
+                <DataTrigger Binding="{Binding IsWindows}" Value="True">
+                    <Setter TargetName="Letter" Property="Text" Value="&#xE770;"/>
+                    <Setter TargetName="Letter" Property="FontFamily" Value="{StaticResource Icons}"/>
+                    <Setter TargetName="Letter" Property="FontWeight" Value="Normal"/>
+                    <!-- Hidden, not collapsed: the row keeps its height and columns. -->
+                    <Setter TargetName="CloseApp" Property="Visibility" Value="Hidden"/>
+                    <Setter TargetName="Speed" Property="Visibility" Value="Hidden"/>
+                </DataTrigger>
+                <DataTrigger Binding="{Binding IsSlowed}" Value="True">
+                    <Setter TargetName="Speed" Property="Foreground" Value="{DynamicResource Accent}"/>
+                    <Setter TargetName="Speed" Property="FontWeight" Value="SemiBold"/>
+                </DataTrigger>
+                <DataTrigger Binding="{Binding StayedOpen}" Value="True"><Setter TargetName="CloseApp" Property="Foreground" Value="{DynamicResource Warning}"/></DataTrigger>
+                <Trigger SourceName="Row" Property="IsMouseOver" Value="True"><Setter TargetName="Row" Property="Background" Value="{DynamicResource Track}"/></Trigger>
+            </DataTemplate.Triggers>
+        </DataTemplate>
+    </UserControl.Resources>
+
+    <DockPanel>
+        <Grid DockPanel.Dock="Bottom" Margin="20,10,20,0">
+            <Grid.ColumnDefinitions>
+                <ColumnDefinition Width="Auto"/>
+                <ColumnDefinition Width="*"/>
+            </Grid.ColumnDefinitions>
+            <Button x:Name="MoreButton" Content="&#xE712;" Style="{StaticResource IconButton}" Width="42" Height="42" Margin="0,0,8,0" Click="More_Click" ToolTip="Options" AutomationProperties.Name="Options">
+                <Button.ContextMenu>
+                    <ContextMenu>
+                        <MenuItem x:Name="CacheItem" Header="Clear file cache too" IsCheckable="True" Checked="Cache_Changed" Unchecked="Cache_Changed" ToolTipService.ShowOnDisabled="True"/>
+                        <MenuItem x:Name="NormalItem" Header="All back to normal speed" Icon="&#xE7A7;" Click="Normal_Click"/>
+                    </ContextMenu>
+                </Button.ContextMenu>
+            </Button>
+            <Button x:Name="ActionButton" Grid.Column="1" Height="42" FontSize="14" Click="Action_Click"/>
+        </Grid>
+        <ItemsControl x:Name="AppsList" Focusable="False" VirtualizingPanel.ScrollUnit="Pixel" VirtualizingPanel.IsVirtualizing="True">
+            <ItemsControl.ItemsPanel>
+                <ItemsPanelTemplate><VirtualizingStackPanel/></ItemsPanelTemplate>
+            </ItemsControl.ItemsPanel>
+            <ItemsControl.Template>
+                <ControlTemplate TargetType="ItemsControl">
+                    <ScrollViewer CanContentScroll="True" VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled" Focusable="False">
+                        <ItemsPresenter/>
+                    </ScrollViewer>
+                </ControlTemplate>
+            </ItemsControl.Template>
+        </ItemsControl>
+    </DockPanel>
+</UserControl>

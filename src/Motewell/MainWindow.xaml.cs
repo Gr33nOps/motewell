@@ -1,0 +1,672 @@
+using System.ComponentModel;
+using System.Text;
+using System.Windows;
+using System.Windows.Controls;
+using System.Windows.Controls.Primitives;
+using System.Windows.Input;
+using System.Windows.Media.Animation;
+using System.Windows.Threading;
+using Microsoft.Win32;
+using Motewell.Core;
+
+namespace Motewell;
+
+public partial class MainWindow : Window
+{
+    public static readonly RoutedCommand RescanCommand = new();
+    public static readonly RoutedCommand SearchCommand = new();
+    public static readonly RoutedCommand EscapeCommand = new();
+
+    private const int MaxDrives = 6;
+    private static readonly TimeSpan ShortestSweep = TimeSpan.FromSeconds(1.1);
+
+    private readonly RuleRepository _repo = new();
+    private readonly CleaningEngine _engine = new();
+    private readonly PerformanceModel _performance = new();
+    private readonly bool _isAdmin = WindowsNative.IsAdministrator();
+    private readonly DispatcherTimer _saveTimer;
+    private readonly DispatcherTimer _readTimer;
+    private readonly DispatcherTimer _toastTimer;
+    private readonly UserSettings _settings;
+    private List<CleaningRule> _rules = [];
+    private List<RuleRowVm> _rows = [];
+    private List<CategoryVm> _categories = [];
+    private List<DriveSpaceInfo> _drives = [];
+    private List<string> _calmed = [];
+    private CancellationTokenSource? _work;
+    private FrameworkElement _page;
+    private bool _isCleaning;
+    private bool _isFreeing;
+
+    public MainWindow()
+    {
+        // Before anything is drawn, so the window does not open in one look and jump to another.
+        _settings = _repo.LoadSettings();
+        Theme.Use(_settings.Look);
+        InitializeComponent();
+        ApplyLook();
+        LookPage.Changed += () =>
+        {
+            Theme.Use(_settings.Look);
+            ApplyLook();
+            _saveTimer!.Stop();
+            _saveTimer.Start();
+        };
+        _page = HomePage;
+
+        // Ticking ten boxes should write the settings once.
+        _saveTimer = new DispatcherTimer { Interval = TimeSpan.FromMilliseconds(600) };
+        _saveTimer.Tick += (_, _) => SaveNow();
+        _readTimer = new DispatcherTimer { Interval = TimeSpan.FromSeconds(2) };
+        _readTimer.Tick += async (_, _) =>
+        {
+            if (WindowState != WindowState.Minimized) await _performance.RefreshAsync();
+        };
+        _toastTimer = new DispatcherTimer { Interval = TimeSpan.FromSeconds(6) };
+        _toastTimer.Tick += (_, _) => HideStatus();
+        _performance.Updated += ShowPerformance;
+
+        ElevateItem.Header = _isAdmin ? "Running as administrator" : "Run as administrator";
+        ElevateItem.IsEnabled = !_isAdmin;
+
+        Loaded += async (_, _) =>
+        {
+            FreeMemoryItem.IsChecked = _settings.FreeMemoryWithClean;
+            foreach (var (page, isCpu) in new[] { (CpuPage, true), (RamPage, false) })
+            {
+                page.Use(_performance, _settings, isCpu, _isAdmin);
+                page.Status += message => ShowStatus(message);
+                page.SettingsChanged += SelectionChanged;
+            }
+            CpuPage.Acted += Ease;
+            RamPage.Acted += Free;
+            ShowDrives();
+            ShowLifetime();
+            await Task.WhenAll(ScanAsync(), StartReadingAsync());
+        };
+    }
+
+    private double _scale;
+
+    /// <summary>The parts of the look that belong to the window itself. Colours and shapes reach it through the resources.</summary>
+    private void ApplyLook()
+    {
+        var look = _settings.Look;
+        Topmost = look.AlwaysOnTop;
+        if (_scale != look.Scale)
+        {
+            double width = _scale > 0 ? ActualWidth / _scale : 392, height = _scale > 0 ? ActualHeight / _scale : 548;
+            _scale = look.Scale;
+            var screen = SystemParameters.WorkArea;
+            (MinWidth, MinHeight) = (Math.Min(360 * _scale, screen.Width), Math.Min(420 * _scale, screen.Height));
+            if (WindowState == WindowState.Normal) (Width, Height) = (Math.Min(width * _scale, screen.Width), Math.Min(height * _scale, screen.Height));
+            System.Windows.Shell.WindowChrome.SetWindowChrome(this, new() { CaptionHeight = 42 * _scale, ResizeBorderThickness = new(6), GlassFrameThickness = new(0, 0, 0, 1), CornerRadius = new(0), UseAeroCaptionButtons = false });
+        }
+
+        var columns = new Dictionary<string, FrameworkElement> { ["Storage"] = StorageColumn, ["CPU"] = CpuColumn, ["RAM"] = RamColumn };
+        var order = look.Gauges.Concat(Look.AllGauges.Except(look.Gauges)).Select(name => columns[name]).ToList();
+        if (!Columns.Children.Cast<FrameworkElement>().SequenceEqual(order))
+        {
+            Columns.Children.Clear();
+            foreach (var column in order) Columns.Children.Add(column);
+        }
+        foreach (var (name, column) in columns) column.Visibility = look.Gauges.Contains(name) ? Visibility.Visible : Visibility.Collapsed;
+    }
+
+    private async Task StartReadingAsync()
+    {
+        await _performance.RefreshAsync();
+        await Task.Delay(700);
+        await _performance.RefreshAsync();
+        _readTimer.Start();
+    }
+
+    // ---- CPU and RAM
+
+    private void ShowPerformance()
+    {
+        if (_performance.Snapshot is not { } snapshot) return;
+        var memory = snapshot.Memory;
+        RamNumber.Text = $"{memory.UsedPercent:0}%";
+        RamVessel.Show([new Level(memory.UsedPercent / 100, Part(_performance.IdleBytes, memory.TotalBytes), "", memory.UsedPercent >= 92)]);
+        if (_performance.IsReady)
+        {
+            CpuNumber.Text = $"{snapshot.CpuPercent:0}%";
+            CpuVessel.Show([new Level(snapshot.CpuPercent / 100, _performance.BusyBackgroundPercent / 100, "", snapshot.CpuPercent >= 92)]);
+        }
+        SetAccessibleName(CpuTile, $"CPU, {CpuNumber.Text} used");
+        SetAccessibleName(RamTile, $"RAM, {RamNumber.Text} used");
+        RamTile.ToolTip = $"{ByteFormatter.Format(memory.UsedBytes)} of {ByteFormatter.Format(memory.TotalBytes)}";
+
+        var free = _performance.IdleBytes > 0 ? $"Free {ByteFormatter.Format(_performance.IdleBytes)}" : "Free";
+        SetAction(FreeButton, free, _performance.IsReady && !_isFreeing, _performance.IdleBytes > 0);
+        SetAction(RamPage.Action, free, _performance.IsReady && !_isFreeing, _performance.IdleBytes > 0);
+        SetAction(EaseButton, "Calm", _performance.IsReady, _performance.BusyBackgroundPercent > 0);
+        SetAction(CpuPage.Action, "Calm", _performance.IsReady, _performance.BusyBackgroundPercent > 0);
+    }
+
+    private static double Part(long part, long whole) => whole > 0 ? (double)part / whole : 0;
+
+    /// <summary>A button is coloured only while pressing it would achieve something.</summary>
+    private void SetAction(Button button, string text, bool enabled, bool worthwhile)
+    {
+        button.Content = text;
+        button.IsEnabled = enabled;
+        var style = (Style)FindResource(worthwhile ? "PrimaryButton" : typeof(Button));
+        if (button.Style != style) button.Style = style;
+    }
+
+    private static void SetAccessibleName(DependencyObject element, string name) => System.Windows.Automation.AutomationProperties.SetName(element, name);
+
+    private async void Ease()
+    {
+        if (_performance.Snapshot is not { } snapshot || CpuVessel.IsSweeping) return;
+        var heavy = _performance.Priorities.SelectHeavy(snapshot.Apps);
+        var calmed = heavy.Where(_performance.Priorities.Lower).ToList();
+        if (calmed.Count == 0)
+        {
+            ShowStatus(heavy.Count > 0 ? $"Windows does not allow changing {heavy[0].Name}" : "CPU is already calm");
+            return;
+        }
+        CpuVessel.IsSweeping = true;
+        await Task.Delay(ShortestSweep);
+        CpuVessel.IsSweeping = false;
+        _calmed = calmed.ConvertAll(a => a.Id);
+        ShowStatus($"{(calmed.Count == 1 ? calmed[0].Name : $"{calmed.Count} apps")} slowed down", canUndo: true);
+        await _performance.RefreshAsync();
+    }
+
+    private void Undo_Click(object sender, RoutedEventArgs e)
+    {
+        var apps = _performance.Snapshot?.Apps ?? [];
+        foreach (var id in _calmed) _performance.Priorities.Restore(id, apps.FirstOrDefault(a => a.Id.Equals(id, StringComparison.OrdinalIgnoreCase)));
+        _calmed = [];
+        ShowStatus("Back to normal speed");
+        CpuPage.Refresh();
+    }
+
+    private async void Free()
+    {
+        if (_isFreeing || _performance.Snapshot is not { } snapshot) return;
+        await FreeAsync(snapshot, CancellationToken.None);
+    }
+
+    private async Task FreeAsync(SystemSnapshot snapshot, CancellationToken ct)
+    {
+        _isFreeing = RamVessel.IsSweeping = true;
+        ShowPerformance();
+        try
+        {
+            var report = await MemoryCleaner.FreeAsync(snapshot, _isAdmin && _settings.ClearFileCache, ct);
+            Log(MemoryCleaner.Describe(report));
+            ShowStatus(MemoryCleaner.DescribeShort(report), log: false);
+        }
+        catch (OperationCanceledException)
+        {
+            // Stopping leaves everything as it is.
+        }
+        finally
+        {
+            _isFreeing = RamVessel.IsSweeping = false;
+        }
+        await _performance.RefreshAsync();
+    }
+
+    // ---- Storage
+
+    private async Task ScanAsync()
+    {
+        if (_work is not null) return;
+        using var work = Begin();
+        try
+        {
+            _rules = await Task.Run(() => _repo.LoadAllRules(_settings), work.Token);
+            var results = await _engine.ScanAllAsync(_rules, null, work.Token);
+            var expanded = _rows.Where(r => r.IsExpanded).Select(r => r.Rule.Id).ToHashSet();
+            _rows = results.ConvertAll(r => new RuleRowVm(r, _settings.IsSelected(r.Rule), _isAdmin, SelectionChanged) { IsExpanded = expanded.Contains(r.Rule.Id) });
+            foreach (var warning in _repo.Warnings) ShowStatus(warning);
+            _repo.Warnings.Clear();
+            Log($"Scan found {ByteFormatter.Format(_rows.Sum(r => r.TotalBytes))} in {_rows.Count(r => r.FileCount > 0)} items.");
+        }
+        catch (OperationCanceledException)
+        {
+            ShowStatus("Scan stopped");
+        }
+        catch (Exception ex)
+        {
+            Log(ex.ToString());
+            ShowStatus($"Scan failed: {ex.Message}");
+        }
+        End();
+        ShowDrives();
+        ShowRows();
+    }
+
+    private async Task CleanAsync(bool dryRun)
+    {
+        if (_work is not null) return;
+        // Only what the user saw a size for, so nothing appears in a clean that was not on screen.
+        var selected = _rows.Where(r => r.IsSelected && r.FileCount > 0).ToList();
+        if (selected.Count == 0)
+        {
+            ShowStatus(_rows.Any(r => r.FileCount > 0) ? "Nothing selected" : "Storage is already clean");
+            return;
+        }
+
+        var optional = selected.Where(r => r.Rule.SafetyTier == SafetyTier.Optional).ToList();
+        if (!dryRun && optional.Count > 0 && !Ask(
+                "Clean these too?",
+                string.Join("\n", optional.Select(r => $"{r.Name}, {r.SizeText}")) + "\n\nThis cannot be undone.",
+                "Clean"))
+            return;
+
+        using var work = Begin(cleaning: true);
+        long total = selected.Sum(r => r.TotalBytes);
+        var started = DateTime.UtcNow;
+        StorageVessel.IsSweeping = !dryRun;
+        bool cancelled = false;
+        try
+        {
+            var progress = new Progress<(int Done, int Total, string CurrentName, long FreedSoFar)>(p =>
+            {
+                if (_work != work) return;
+                CancelButton.Content = PageCancelButton.Content = $"Stop  {100 * p.Done / Math.Max(1, p.Total)}%";
+                if (!dryRun) ShowStorage(total > 0 ? Math.Max(0, 1 - (double)p.FreedSoFar / total) : 0);
+            });
+            var report = await _engine.CleanRulesAsync(selected.Select(r => r.Rule), dryRun, progress, work.Token, _rules);
+            cancelled = report.WasCancelled;
+            LogReport(report);
+            if (!dryRun)
+            {
+                _settings.RecordClean(report);
+                SaveNow();
+                ShowLifetime();
+                // The sweep is the confirmation that something happened, so even a quick clean shows a full stroke.
+                var rest = ShortestSweep - (DateTime.UtcNow - started);
+                if (rest > TimeSpan.Zero) await Task.Delay(rest);
+            }
+            ShowStatus(DescribeShort(report), log: false);
+        }
+        catch (Exception ex)
+        {
+            Log(ex.ToString());
+            ShowStatus($"{(dryRun ? "Preview" : "Clean")} failed: {ex.Message}");
+            cancelled = true;
+        }
+        StorageVessel.IsSweeping = false;
+        End();
+        if (dryRun)
+        {
+            GoTo(LogPage, "Preview");
+            return;
+        }
+        await ScanAsync();
+        if (_settings.FreeMemoryWithClean && !cancelled && !_isFreeing && _performance is { IsReady: true, Snapshot: { } snapshot }) await FreeAsync(snapshot, CancellationToken.None);
+    }
+
+    private static string DescribeShort(CleanReport report)
+    {
+        var amount = ByteFormatter.Format(report.TotalBytesFreed);
+        return (report.WasDryRun, report.WasCancelled) switch
+        {
+            (true, true) => "Preview stopped",
+            (true, false) => $"Would clean {amount}, nothing deleted",
+            (false, true) => $"Stopped, {amount} cleaned",
+            _ => report.TotalFilesSkippedLocked > 0 ? $"{amount} cleaned, {report.TotalFilesSkippedLocked:N0} files in use" : $"{amount} cleaned"
+        };
+    }
+
+    private void LogReport(CleanReport report)
+    {
+        var text = new StringBuilder(DescribeShort(report)).Append($" ({report.TotalFilesDeleted:N0} files)");
+        foreach (var item in report.Items.Where(i => i.FilesDeleted > 0 || i.FilesSkippedLocked > 0 || i.Warnings.Count > 0).OrderByDescending(i => i.BytesFreed))
+        {
+            text.Append($"{Environment.NewLine}{ByteFormatter.Format(item.BytesFreed)}  {item.RuleName}");
+            if (item.FilesSkippedLocked > 0) text.Append($" ({item.FilesSkippedLocked:N0} in use)");
+            foreach (var warning in item.Warnings) text.Append($"{Environment.NewLine}    {warning}");
+        }
+        Log(text.ToString());
+    }
+
+    private CancellationTokenSource Begin(bool cleaning = false)
+    {
+        _work = new CancellationTokenSource();
+        _isCleaning = cleaning;
+        CancelButton.Content = PageCancelButton.Content = "Stop";
+        if (!cleaning) Spin(true);
+        UpdateButtons();
+        return _work;
+    }
+
+    private void End()
+    {
+        _work = null;
+        _isCleaning = false;
+        Spin(false);
+        UpdateButtons();
+    }
+
+    private void Spin(bool on)
+    {
+        var turn = new System.Windows.Media.RotateTransform();
+        RescanButton.RenderTransformOrigin = new Point(0.5, 0.5);
+        RescanButton.RenderTransform = turn;
+        if (on && Theme.Animates) turn.BeginAnimation(System.Windows.Media.RotateTransform.AngleProperty, new DoubleAnimation(0, 360, TimeSpan.FromSeconds(0.9)) { RepeatBehavior = RepeatBehavior.Forever });
+    }
+
+    private void UpdateButtons()
+    {
+        bool idle = _work is null;
+        long bytes = _rows.Where(r => r.IsSelected).Sum(r => r.TotalBytes);
+        var text = bytes > 0 ? $"Clean {ByteFormatter.Format(bytes)}" : "Clean";
+        foreach (var button in new[] { CleanButton, PageCleanButton })
+        {
+            SetAction(button, text, idle, bytes > 0);
+            button.Visibility = _isCleaning ? Visibility.Collapsed : Visibility.Visible;
+        }
+        CancelButton.Visibility = PageCancelButton.Visibility = _isCleaning ? Visibility.Visible : Visibility.Collapsed;
+        CancelButton.IsEnabled = PageCancelButton.IsEnabled = true;
+        PreviewButton.IsEnabled = idle && bytes > 0;
+        AddFolderItem.IsEnabled = ImportItem.IsEnabled = RemoveImportItem.IsEnabled = idle;
+        ElevateItem.IsEnabled = idle && !_isAdmin;
+        RemoveImportItem.Visibility = _settings.Winapp2Enabled ? Visibility.Visible : Visibility.Collapsed;
+    }
+
+    private void ShowRows()
+    {
+        var search = SearchBox.Text.Trim();
+        bool showEmpty = ShowEmptyItem.IsChecked;
+        var visible = _rows.Where(r => (showEmpty || r.FileCount > 0 || r.IsCustom) && r.Matches(search)).ToList();
+
+        // Categories keep the order of the rules file, items inside them are sorted by size.
+        _categories = visible.GroupBy(r => r.Rule.Category)
+            .Select(g => new CategoryVm(g.Key, g.OrderByDescending(r => r.TotalBytes).ToList(), Select))
+            .ToList();
+        RulesList.ItemsSource = _categories.SelectMany(c => c.Rows.Cast<object>().Prepend(c)).ToList();
+        EmptyText.Visibility = visible.Count == 0 ? Visibility.Visible : Visibility.Collapsed;
+        EmptyText.Text = search.Length > 0 ? "No matches" : "All clean";
+        ShowTotals();
+    }
+
+    private void ShowTotals()
+    {
+        ShowStorage(1);
+        foreach (var category in _categories) category.Refresh();
+        UpdateButtons();
+    }
+
+    /// <param name="dustLeft">Share of the selected files that is still there, for the way down during a clean.</param>
+    private void ShowStorage(double dustLeft)
+    {
+        long used = _drives.Sum(d => d.UsedBytes), total = _drives.Sum(d => d.TotalBytes);
+        StorageNumber.Text = total > 0 ? $"{100.0 * used / total:0}%" : "–";
+        SetAccessibleName(StorageTile, $"Storage, {StorageNumber.Text} used");
+
+        var dust = new Dictionary<string, long>(StringComparer.OrdinalIgnoreCase);
+        foreach (var (path, bytes) in _rows.Where(r => r.IsSelected).SelectMany(r => r.Sizes))
+        {
+            var drive = path.Length > 1 && path[1] == ':' ? path[..2] : string.Empty;
+            dust[drive] = dust.GetValueOrDefault(drive) + bytes;
+        }
+        StorageVessel.Show(_drives.Take(MaxDrives).Select(d =>
+            new Level(d.UsedPercent / 100, Part((long)(dust.GetValueOrDefault(d.Name) * dustLeft), d.TotalBytes), d.Name.TrimEnd(':'), d.IsCritical)).ToList());
+    }
+
+    private void Select(IReadOnlyList<RuleRowVm> rows, bool selected) => Select(rows, _ => selected);
+
+    private void Select(IReadOnlyList<RuleRowVm> rows, Func<RuleRowVm, bool> isSelected)
+    {
+        foreach (var row in rows) row.SetSelected(isSelected(row));
+        SelectionChanged();
+    }
+
+    private void SelectionChanged()
+    {
+        ShowTotals();
+        _saveTimer.Stop();
+        _saveTimer.Start();
+    }
+
+    private void SaveNow()
+    {
+        _saveTimer.Stop();
+        foreach (var row in _rows)
+        {
+            // Store only choices that differ from the default, so later changes to a default still reach the user.
+            if (row.IsSelected == row.Rule.EnabledByDefault) _settings.RuleSelections.Remove(row.Rule.Id);
+            else _settings.RuleSelections[row.Rule.Id] = row.IsSelected;
+        }
+        if (!_repo.SaveSettings(_settings)) Log($"Settings could not be saved to {_repo.SettingsPath}.");
+    }
+
+    private void ShowDrives()
+    {
+        _drives = WindowsNative.GetFixedDrives();
+        DrivesList.ItemsSource = _drives.Take(MaxDrives).Select(d => new DriveVm(d)).ToList();
+        ShowStorage(1);
+    }
+
+    private void ShowLifetime()
+    {
+        LifetimeItem.Visibility = _settings.TotalCleansRun == 0 ? Visibility.Collapsed : Visibility.Visible;
+        LifetimeItem.Header = $"{ByteFormatter.Format(_settings.LifetimeBytesFreed)} cleaned so far";
+    }
+
+    // ---- Messages
+
+    private void Log(string message)
+    {
+        LogBox.AppendText($"{(LogBox.Text.Length > 0 ? Environment.NewLine : "")}{DateTime.Now:t}  {message}");
+        LogBox.ScrollToEnd();
+    }
+
+    private void ShowStatus(string message, bool canUndo = false, bool log = true)
+    {
+        if (log) Log(message);
+        StatusText.Text = message;
+        UndoButton.Visibility = canUndo ? Visibility.Visible : Visibility.Collapsed;
+        Motion.Rise(Toast, true);
+        _toastTimer.Stop();
+        _toastTimer.Start();
+    }
+
+    private void HideStatus()
+    {
+        if (Toast.IsMouseOver || Toast.IsKeyboardFocusWithin) return;
+        _toastTimer.Stop();
+        Motion.Rise(Toast, false);
+    }
+
+    internal bool Ask(string heading, string body, string confirm)
+    {
+        Dim(true);
+        try { return MessageDialog.Confirm(this, heading, body, confirm); }
+        finally { Dim(false); }
+    }
+
+    private void Dim(bool on) => Shade.BeginAnimation(OpacityProperty, new DoubleAnimation(on ? 0.45 : 0, Theme.Animates ? TimeSpan.FromMilliseconds(160) : TimeSpan.Zero));
+
+    // ---- Pages
+
+    private void GoTo(FrameworkElement page, string title)
+    {
+        PageTitle.Text = title;
+        bool home = page == HomePage;
+        MenuButton.Visibility = home ? Visibility.Visible : Visibility.Collapsed;
+        BackButton.Visibility = home ? Visibility.Collapsed : Visibility.Visible;
+        if (page == _page) return;
+        var from = _page;
+        _page = page;
+        foreach (UIElement other in Pages.Children)
+        {
+            if (other != from && other != page) other.Visibility = Visibility.Collapsed;
+        }
+        Motion.Slide(from, page, forward: !home);
+        if (page is AppsPage apps) apps.Refresh(sort: true);
+        (home ? MenuButton : BackButton).Focus();
+    }
+
+    private void StorageTile_Click(object sender, RoutedEventArgs e) => GoTo(StoragePage, "Storage");
+    private void CpuTile_Click(object sender, RoutedEventArgs e) => GoTo(CpuPage, "CPU");
+    private void RamTile_Click(object sender, RoutedEventArgs e) => GoTo(RamPage, "RAM");
+    private void Appearance_Click(object sender, RoutedEventArgs e)
+    {
+        LookPage.Show(_settings.Look);
+        GoTo(LookPage, "Appearance");
+    }
+
+    private void Log_Click(object sender, RoutedEventArgs e) => GoTo(LogPage, "Log");
+    private void Back_Click(object sender, RoutedEventArgs e) => GoTo(HomePage, string.Empty);
+
+    public static void OpenMenu(Button button)
+    {
+        if (button.ContextMenu is not { } menu) return;
+        menu.PlacementTarget = button;
+        menu.Placement = button.TranslatePoint(new Point(), GetWindow(button)).Y > GetWindow(button)!.ActualHeight / 2 ? PlacementMode.Top : PlacementMode.Bottom;
+        menu.IsOpen = true;
+    }
+
+    private void Menu_Click(object sender, RoutedEventArgs e) => OpenMenu(MenuButton);
+    private void Filter_Click(object sender, RoutedEventArgs e) => OpenMenu(FilterButton);
+    private void Minimize_Click(object sender, RoutedEventArgs e) => WindowState = WindowState.Minimized;
+    private void CloseWindow_Click(object sender, RoutedEventArgs e) => Close();
+
+    // A maximized window without a system frame hangs over the screen edges by the width of that frame.
+    private void Window_StateChanged(object? sender, EventArgs e) => Root.Margin = new Thickness(WindowState == WindowState.Maximized ? 7 : 0);
+
+    // ---- Events
+
+    private async void Rescan_Click(object sender, RoutedEventArgs e)
+    {
+        if (_work is not null && !_isCleaning) _work.Cancel(); // the same button stops a scan
+        else await ScanAsync();
+    }
+
+    private async void Clean_Click(object sender, RoutedEventArgs e) => await CleanAsync(dryRun: false);
+    private async void Preview_Click(object sender, RoutedEventArgs e) => await CleanAsync(dryRun: true);
+    private void Ease_Click(object sender, RoutedEventArgs e) => Ease();
+    private void Free_Click(object sender, RoutedEventArgs e) => Free();
+    private void SelectRecommended_Click(object sender, RoutedEventArgs e) => Select(_rows, r => r.Rule.SafetyTier == SafetyTier.Safe && r.Rule.EnabledByDefault);
+    private void SelectAll_Click(object sender, RoutedEventArgs e) => Select(_rows, true);
+    private void SelectNone_Click(object sender, RoutedEventArgs e) => Select(_rows, false);
+
+    private void Filter_Changed(object sender, RoutedEventArgs e)
+    {
+        if (IsLoaded && _rows.Count > 0) ShowRows();
+    }
+
+    private void FreeMemory_Changed(object sender, RoutedEventArgs e)
+    {
+        if (_settings.FreeMemoryWithClean == FreeMemoryItem.IsChecked) return;
+        _settings.FreeMemoryWithClean = FreeMemoryItem.IsChecked;
+        SelectionChanged();
+    }
+
+    private void Search_Executed(object sender, ExecutedRoutedEventArgs e)
+    {
+        GoTo(StoragePage, "Storage");
+        SearchBox.Focus();
+        SearchBox.SelectAll();
+    }
+
+    private void Escape_Executed(object sender, ExecutedRoutedEventArgs e)
+    {
+        if (_isCleaning) Cancel_Click(sender, e);
+        else if (_page == StoragePage && SearchBox.Text.Length > 0) SearchBox.Clear();
+        else if (_page != HomePage) Back_Click(sender, e);
+        else _work?.Cancel();
+    }
+
+    private void Cancel_Click(object sender, RoutedEventArgs e)
+    {
+        CancelButton.IsEnabled = PageCancelButton.IsEnabled = false;
+        _work?.Cancel();
+    }
+
+    private async void Window_Activated(object? sender, EventArgs e)
+    {
+        // The user may just have closed an app because a hint asked for it.
+        var rows = _rows;
+        if (rows.Count == 0) return;
+        var processes = await Task.Run(RunningApps.Snapshot);
+        foreach (var row in rows) row.UpdateRunning(processes);
+    }
+
+    private void Window_Closing(object? sender, CancelEventArgs e)
+    {
+        _work?.Cancel();
+        _readTimer.Stop();
+        // Nothing could undo a lowered priority once Motewell is gone.
+        _performance.Priorities.RestoreAll(_performance.Snapshot?.Apps ?? []);
+        if (_saveTimer.IsEnabled) SaveNow();
+    }
+
+    private void OpenLocation_Click(object sender, RoutedEventArgs e)
+    {
+        if (sender is FrameworkElement { DataContext: LocationVm location } && !WindowsNative.OpenInExplorer(location.Target)) ShowStatus("This folder is gone");
+    }
+
+    private async void AddFolder_Click(object sender, RoutedEventArgs e)
+    {
+        var dialog = new AddCustomRuleDialog(_settings.CustomRules) { Owner = this };
+        Dim(true);
+        bool added = dialog.ShowDialog() == true;
+        Dim(false);
+        if (!added || dialog.CreatedRule is not { } rule) return;
+        SaveNow();
+        _settings.CustomRules.Add(rule);
+        _repo.SaveSettings(_settings);
+        ShowStatus($"{rule.Name} added");
+        await ScanAsync();
+    }
+
+    private async void RemoveCustom_Click(object sender, RoutedEventArgs e)
+    {
+        if (_work is not null || sender is not FrameworkElement { DataContext: RuleRowVm row }) return;
+        SaveNow();
+        _settings.CustomRules.RemoveAll(r => r.Id == row.Rule.Id);
+        _settings.RuleSelections.Remove(row.Rule.Id);
+        _repo.SaveSettings(_settings);
+        ShowStatus($"{row.Name} removed, its files stay");
+        await ScanAsync();
+    }
+
+    private async void ImportWinapp2_Click(object sender, RoutedEventArgs e)
+    {
+        var dialog = new OpenFileDialog { Title = "Choose a Winapp2.ini file", Filter = "Winapp2.ini|*.ini|All files|*.*" };
+        if (dialog.ShowDialog(this) != true) return;
+
+        int count = 0;
+        string? error = null;
+        bool imported = await Task.Run(() => _repo.ImportWinapp2File(dialog.FileName, out count, out error));
+        if (!imported)
+        {
+            Dim(true);
+            MessageDialog.Show(this, "This file could not be imported", error ?? string.Empty, "Close");
+            Dim(false);
+            return;
+        }
+        _settings.Winapp2Enabled = true;
+        SaveNow();
+        ShowStatus($"{count:N0} rules added, not selected yet");
+        await ScanAsync();
+    }
+
+    private async void RemoveWinapp2_Click(object sender, RoutedEventArgs e)
+    {
+        SaveNow();
+        _repo.RemoveWinapp2(_settings);
+        ShowStatus("Imported rules removed");
+        await ScanAsync();
+    }
+
+    private void Shortcut_Click(object sender, RoutedEventArgs e) =>
+        ShowStatus(WindowsNative.CreateDesktopShortcut(out _, out var error) ? "Shortcut created" : $"No shortcut: {error}");
+
+    private void Elevate_Click(object sender, RoutedEventArgs e)
+    {
+        if (_saveTimer.IsEnabled) SaveNow();
+        if (WindowsNative.RestartAsAdministrator()) Close();
+        else ShowStatus("Not restarted");
+    }
+}

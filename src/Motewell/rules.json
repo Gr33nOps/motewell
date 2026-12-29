@@ -1,0 +1,817 @@
+[
+  {
+    "id": "user_temp",
+    "name": "Temporary files",
+    "category": "Windows",
+    "description": "Leftovers from installers and apps, at least a day old.",
+    "protectedNote": "Keeps anything created or changed in the last 24 hours, and files in use.",
+    "safetyTier": "Safe",
+    "excludeNames": [
+        ".net"
+    ],
+    "targets": [
+      {"path": "%TEMP%", "minAgeMinutes": 1440},
+      {"path": "%LOCALAPPDATA%\\Temp", "minAgeMinutes": 1440}
+    ]
+  },
+  {
+    "id": "crash_dumps",
+    "name": "Crash dumps and error reports",
+    "category": "Windows",
+    "description": "Memory snapshots Windows saved when apps crashed.",
+    "protectedNote": "Only useful while you are investigating a crash.",
+    "safetyTier": "Safe",
+    "targets": [
+      {"path": "%LOCALAPPDATA%\\CrashDumps"},
+      {"path": "%LOCALAPPDATA%\\Microsoft\\Windows\\WER\\ReportArchive"},
+      {"path": "%LOCALAPPDATA%\\Microsoft\\Windows\\WER\\ReportQueue"},
+      {"path": "%PROGRAMDATA%\\Microsoft\\Windows\\WER\\ReportArchive"},
+      {"path": "%PROGRAMDATA%\\Microsoft\\Windows\\WER\\ReportQueue"}
+    ]
+  },
+  {
+    "id": "gpu_thumb_caches",
+    "name": "Thumbnails and shader caches",
+    "category": "Windows",
+    "description": "File previews and compiled graphics shaders.",
+    "protectedNote": "Rebuilt as you browse folders and play games. The first start of a game may stutter.",
+    "safetyTier": "Safe",
+    "targets": [
+      {"path": "%LOCALAPPDATA%\\D3DSCache"},
+      {"path": "%LOCALAPPDATA%\\NVIDIA\\DXCache"},
+      {"path": "%LOCALAPPDATA%\\NVIDIA\\GLCache"},
+      {"path": "%USERPROFILE%\\AppData\\LocalLow\\NVIDIA\\PerDriverVersion\\DXCache"},
+      {"path": "%LOCALAPPDATA%\\AMD\\DxCache"},
+      {"path": "%LOCALAPPDATA%\\AMD\\DxcCache"},
+      {"path": "%LOCALAPPDATA%\\AMD\\VkCache"},
+      {"path": "%LOCALAPPDATA%\\AMD\\GLCache"},
+      {"path": "%LOCALAPPDATA%\\Intel\\ShaderCache"},
+      {"path": "%USERPROFILE%\\AppData\\LocalLow\\Intel\\ShaderCache"},
+      {"path": "%LOCALAPPDATA%\\Microsoft\\Windows\\Explorer", "kind": "FilePattern", "pattern": "thumbcache_*.db;iconcache_*.db", "recursive": false},
+      {"path": "%LOCALAPPDATA%\\Microsoft\\Windows\\INetCache\\IE"}
+    ]
+  },
+  {
+    "id": "windows_temp",
+    "name": "Windows temporary files",
+    "category": "Windows",
+    "description": "System-wide temporary files, at least a day old.",
+    "protectedNote": "Keeps anything created or changed in the last 24 hours, and files in use.",
+    "safetyTier": "Safe",
+    "requiresAdmin": true,
+    "targets": [
+      {"path": "%WINDIR%\\Temp", "minAgeMinutes": 1440}
+    ]
+  },
+  {
+    "id": "recycle_bin",
+    "name": "Recycle Bin",
+    "category": "Windows",
+    "description": "Everything in the Recycle Bin, on all drives.",
+    "protectedNote": "Files cannot be restored afterwards.",
+    "safetyTier": "Optional",
+    "enabledByDefault": false,
+    "targets": [
+      {"path": "", "kind": "RecycleBin"}
+    ]
+  },
+  {
+    "id": "windows_update_cache",
+    "name": "Windows Update downloads",
+    "category": "Windows",
+    "description": "Update packages at least a day old.",
+    "protectedNote": "Windows downloads again whatever it still needs.",
+    "safetyTier": "Optional",
+    "enabledByDefault": false,
+    "requiresAdmin": true,
+    "targets": [
+      {"path": "%WINDIR%\\SoftwareDistribution\\Download", "minAgeMinutes": 1440},
+      {"path": "%WINDIR%\\ServiceProfiles\\NetworkService\\AppData\\Local\\Microsoft\\Windows\\DeliveryOptimization\\Cache", "minAgeMinutes": 1440}
+    ]
+  },
+  {
+    "id": "chrome_cache",
+    "name": "Google Chrome",
+    "category": "Browsers",
+    "description": "Cached pages, scripts and crash reports of all profiles.",
+    "protectedNote": "Keeps sign-ins, cookies, passwords, bookmarks, history, extensions and offline web app data.",
+    "safetyTier": "Safe",
+    "apps": {
+        "Chrome": [
+            "chrome"
+        ]
+    },
+    "targets": [
+      {"path": "%LOCALAPPDATA%\\Google\\Chrome*\\User Data", "kind": "ElectronCacheScan", "keepSiteStorage": true},
+      {"path": "%LOCALAPPDATA%\\Google\\Chrome*\\User Data\\*", "kind": "ElectronCacheScan", "keepSiteStorage": true}
+    ]
+  },
+  {
+    "id": "edge_cache",
+    "name": "Microsoft Edge",
+    "category": "Browsers",
+    "description": "Cached pages, scripts and crash reports of all profiles.",
+    "protectedNote": "Keeps sign-ins, cookies, passwords, bookmarks, history, extensions and offline web app data.",
+    "safetyTier": "Safe",
+    "apps": {
+        "Edge": [
+            "msedge"
+        ]
+    },
+    "targets": [
+      {"path": "%LOCALAPPDATA%\\Microsoft\\Edge*\\User Data", "kind": "ElectronCacheScan", "keepSiteStorage": true},
+      {"path": "%LOCALAPPDATA%\\Microsoft\\Edge*\\User Data\\*", "kind": "ElectronCacheScan", "keepSiteStorage": true}
+    ]
+  },
+  {
+    "id": "firefox_cache",
+    "name": "Firefox",
+    "category": "Browsers",
+    "description": "Cached pages, startup files and thumbnails of all profiles.",
+    "protectedNote": "Keeps sign-ins, cookies, passwords, bookmarks and history.",
+    "safetyTier": "Safe",
+    "apps": {
+        "Firefox": [
+            "firefox"
+        ]
+    },
+    "targets": [
+      {"path": "%LOCALAPPDATA%\\Mozilla\\Firefox\\Profiles\\*\\cache2"},
+      {"path": "%LOCALAPPDATA%\\Mozilla\\Firefox\\Profiles\\*\\startupCache"},
+      {"path": "%LOCALAPPDATA%\\Mozilla\\Firefox\\Profiles\\*\\jumpListCache"},
+      {"path": "%LOCALAPPDATA%\\Mozilla\\Firefox\\Profiles\\*\\thumbnails"},
+      {"path": "%LOCALAPPDATA%\\Packages\\Mozilla.Firefox_*\\LocalCache\\Local\\Mozilla\\Firefox\\Profiles\\*\\cache2"},
+      {"path": "%LOCALAPPDATA%\\Packages\\Mozilla.Firefox_*\\LocalCache\\Local\\Mozilla\\Firefox\\Profiles\\*\\startupCache"},
+      {"path": "%LOCALAPPDATA%\\Packages\\Mozilla.Firefox_*\\LocalCache\\Local\\Mozilla\\Firefox\\Profiles\\*\\jumpListCache"},
+      {"path": "%LOCALAPPDATA%\\Packages\\Mozilla.Firefox_*\\LocalCache\\Local\\Mozilla\\Firefox\\Profiles\\*\\thumbnails"}
+    ]
+  },
+  {
+    "id": "opera_gx_cache",
+    "name": "Opera and Opera GX",
+    "category": "Browsers",
+    "description": "Cached pages, scripts and crash reports of all profiles.",
+    "protectedNote": "Keeps sign-ins, cookies, passwords, bookmarks, history, extensions and offline web app data.",
+    "safetyTier": "Safe",
+    "apps": {
+        "Opera": [
+            "opera"
+        ]
+    },
+    "targets": [
+      {"path": "%LOCALAPPDATA%\\Opera Software\\Opera*", "kind": "ElectronCacheScan", "keepSiteStorage": true},
+      {"path": "%LOCALAPPDATA%\\Opera Software\\Opera*\\*", "kind": "ElectronCacheScan", "keepSiteStorage": true},
+      {"path": "%APPDATA%\\Opera Software\\Opera*", "kind": "ElectronCacheScan", "keepSiteStorage": true},
+      {"path": "%APPDATA%\\Opera Software\\Opera*\\*", "kind": "ElectronCacheScan", "keepSiteStorage": true},
+      {"path": "%LOCALAPPDATA%\\Opera Software\\Opera*\\System Cache"}
+    ]
+  },
+  {
+    "id": "brave_cache",
+    "name": "Brave",
+    "category": "Browsers",
+    "description": "Cached pages, scripts and crash reports of all profiles.",
+    "protectedNote": "Keeps sign-ins, cookies, passwords, bookmarks, history, extensions and offline web app data.",
+    "safetyTier": "Safe",
+    "apps": {
+        "Brave": [
+            "brave"
+        ]
+    },
+    "targets": [
+      {"path": "%LOCALAPPDATA%\\BraveSoftware\\Brave-Browser*\\User Data", "kind": "ElectronCacheScan", "keepSiteStorage": true},
+      {"path": "%LOCALAPPDATA%\\BraveSoftware\\Brave-Browser*\\User Data\\*", "kind": "ElectronCacheScan", "keepSiteStorage": true}
+    ]
+  },
+  {
+    "id": "vivaldi_cache",
+    "name": "Vivaldi",
+    "category": "Browsers",
+    "description": "Cached pages, scripts and crash reports of all profiles.",
+    "protectedNote": "Keeps sign-ins, cookies, passwords, bookmarks, history, extensions and offline web app data.",
+    "safetyTier": "Safe",
+    "apps": {
+        "Vivaldi": [
+            "vivaldi"
+        ]
+    },
+    "targets": [
+      {"path": "%LOCALAPPDATA%\\Vivaldi\\User Data", "kind": "ElectronCacheScan", "keepSiteStorage": true},
+      {"path": "%LOCALAPPDATA%\\Vivaldi\\User Data\\*", "kind": "ElectronCacheScan", "keepSiteStorage": true}
+    ]
+  },
+  {
+    "id": "other_browsers_cache",
+    "name": "Other browsers",
+    "category": "Browsers",
+    "description": "Caches of Arc, Chromium, Comet, LibreWolf, Thorium, Waterfox and Zen.",
+    "protectedNote": "Keeps sign-ins, cookies, passwords, bookmarks, history, extensions and offline web app data.",
+    "safetyTier": "Safe",
+    "apps": {
+        "Arc": [
+            "Arc"
+        ],
+        "Comet": [
+            "comet"
+        ],
+        "LibreWolf": [
+            "librewolf"
+        ],
+        "Thorium": [
+            "thorium"
+        ],
+        "Waterfox": [
+            "waterfox"
+        ],
+        "Zen": [
+            "zen"
+        ]
+    },
+    "targets": [
+      {"path": "%LOCALAPPDATA%\\Packages\\TheBrowserCompany.Arc_*\\LocalCache\\Local\\Arc\\User Data", "kind": "ElectronCacheScan", "keepSiteStorage": true},
+      {"path": "%LOCALAPPDATA%\\Packages\\TheBrowserCompany.Arc_*\\LocalCache\\Local\\Arc\\User Data\\*", "kind": "ElectronCacheScan", "keepSiteStorage": true},
+      {"path": "%LOCALAPPDATA%\\Chromium\\User Data", "kind": "ElectronCacheScan", "keepSiteStorage": true},
+      {"path": "%LOCALAPPDATA%\\Chromium\\User Data\\*", "kind": "ElectronCacheScan", "keepSiteStorage": true},
+      {"path": "%LOCALAPPDATA%\\Thorium\\User Data", "kind": "ElectronCacheScan", "keepSiteStorage": true},
+      {"path": "%LOCALAPPDATA%\\Thorium\\User Data\\*", "kind": "ElectronCacheScan", "keepSiteStorage": true},
+      {"path": "%LOCALAPPDATA%\\Perplexity\\Comet\\User Data", "kind": "ElectronCacheScan", "keepSiteStorage": true},
+      {"path": "%LOCALAPPDATA%\\Perplexity\\Comet\\User Data\\*", "kind": "ElectronCacheScan", "keepSiteStorage": true},
+      {"path": "%LOCALAPPDATA%\\Waterfox\\Profiles\\*\\cache2"},
+      {"path": "%LOCALAPPDATA%\\Waterfox\\Profiles\\*\\startupCache"},
+      {"path": "%LOCALAPPDATA%\\Waterfox\\Profiles\\*\\jumpListCache"},
+      {"path": "%LOCALAPPDATA%\\Waterfox\\Profiles\\*\\thumbnails"},
+      {"path": "%LOCALAPPDATA%\\librewolf\\Profiles\\*\\cache2"},
+      {"path": "%LOCALAPPDATA%\\librewolf\\Profiles\\*\\startupCache"},
+      {"path": "%LOCALAPPDATA%\\librewolf\\Profiles\\*\\jumpListCache"},
+      {"path": "%LOCALAPPDATA%\\librewolf\\Profiles\\*\\thumbnails"},
+      {"path": "%LOCALAPPDATA%\\zen\\Profiles\\*\\cache2"},
+      {"path": "%LOCALAPPDATA%\\zen\\Profiles\\*\\startupCache"},
+      {"path": "%LOCALAPPDATA%\\zen\\Profiles\\*\\jumpListCache"},
+      {"path": "%LOCALAPPDATA%\\zen\\Profiles\\*\\thumbnails"}
+    ]
+  },
+  {
+    "id": "spotify_cache",
+    "name": "Spotify",
+    "category": "Chat, music and video",
+    "description": "Streamed songs and web caches.",
+    "protectedNote": "Keeps your sign-in, settings, downloaded playlists and Spicetify.",
+    "safetyTier": "Safe",
+    "apps": {
+        "Spotify": [
+            "Spotify"
+        ]
+    },
+    "targets": [
+      {"path": "%LOCALAPPDATA%\\Spotify\\Data"},
+      {"path": "%LOCALAPPDATA%\\Spotify", "kind": "ElectronCacheScan"},
+      {"path": "%LOCALAPPDATA%\\Spotify\\Browser", "kind": "ElectronCacheScan"},
+      {"path": "%LOCALAPPDATA%\\Spotify\\Default", "kind": "ElectronCacheScan"},
+      {"path": "%LOCALAPPDATA%\\Packages\\SpotifyAB.SpotifyMusic_*\\LocalCache\\Spotify\\Data"}
+    ]
+  },
+  {
+    "id": "whatsapp_cache",
+    "name": "WhatsApp",
+    "category": "Chat, music and video",
+    "description": "Web caches of the desktop app.",
+    "protectedNote": "Keeps your sign-in, chats and message database.",
+    "safetyTier": "Safe",
+    "apps": {
+        "WhatsApp": [
+            "WhatsApp",
+            "WhatsApp.Root"
+        ]
+    },
+    "targets": [
+      {"path": "%LOCALAPPDATA%\\Packages\\5319275A.WhatsAppDesktop_*\\LocalCache\\EBWebView", "kind": "ElectronCacheScan"},
+      {"path": "%LOCALAPPDATA%\\Packages\\5319275A.WhatsAppDesktop_*\\LocalCache\\EBWebView\\*", "kind": "ElectronCacheScan"}
+    ]
+  },
+  {
+    "id": "discord_cache",
+    "name": "Discord",
+    "category": "Chat, music and video",
+    "description": "Images, videos, logs and old update packages.",
+    "protectedNote": "Keeps your sign-in and settings.",
+    "safetyTier": "Safe",
+    "apps": {
+        "Discord": [
+            "Discord",
+            "DiscordPTB",
+            "DiscordCanary"
+        ]
+    },
+    "targets": [
+      {"path": "%APPDATA%\\discord", "kind": "ElectronCacheScan"},
+      {"path": "%APPDATA%\\discordptb", "kind": "ElectronCacheScan"},
+      {"path": "%APPDATA%\\discordcanary", "kind": "ElectronCacheScan"},
+      {"path": "%LOCALAPPDATA%\\Discord*\\packages", "kind": "FilePattern", "pattern": "*.nupkg", "recursive": false},
+      {"path": "%LOCALAPPDATA%\\Discord*\\packages\\SquirrelTemp"}
+    ]
+  },
+  {
+    "id": "telegram_cache",
+    "name": "Telegram",
+    "category": "Chat, music and video",
+    "description": "Photos and videos cached from chats. Cleaned only while Telegram is closed.",
+    "protectedNote": "Keeps your sign-in and chats. Media loads again from the cloud.",
+    "safetyTier": "Safe",
+    "apps": {
+        "Telegram": [
+            "Telegram"
+        ]
+    },
+    "targets": [
+      {"path": "%APPDATA%\\Telegram Desktop\\tdata\\user_data*\\cache", "requireAppClosed": true},
+      {"path": "%APPDATA%\\Telegram Desktop\\tdata\\user_data*\\media_cache", "requireAppClosed": true}
+    ]
+  },
+  {
+    "id": "work_chat_cache",
+    "name": "Slack, Teams, Signal and Zoom",
+    "category": "Chat, music and video",
+    "description": "Web caches and logs.",
+    "protectedNote": "Keeps sign-ins, messages and settings.",
+    "safetyTier": "Safe",
+    "apps": {
+        "Slack": [
+            "slack"
+        ],
+        "Teams": [
+            "ms-teams",
+            "Teams"
+        ],
+        "Signal": [
+            "Signal"
+        ],
+        "Zoom": [
+            "Zoom"
+        ]
+    },
+    "targets": [
+      {"path": "%APPDATA%\\Slack", "kind": "ElectronCacheScan"},
+      {"path": "%LOCALAPPDATA%\\Packages\\*.Slack_*\\LocalCache\\Roaming\\Slack", "kind": "ElectronCacheScan"},
+      {"path": "%APPDATA%\\Microsoft\\Teams", "kind": "ElectronCacheScan"},
+      {"path": "%LOCALAPPDATA%\\Packages\\MSTeams_*\\LocalCache\\Microsoft\\MSTeams\\EBWebView", "kind": "ElectronCacheScan"},
+      {"path": "%LOCALAPPDATA%\\Packages\\MSTeams_*\\LocalCache\\Microsoft\\MSTeams\\EBWebView\\*", "kind": "ElectronCacheScan"},
+      {"path": "%APPDATA%\\Signal", "kind": "ElectronCacheScan"},
+      {"path": "%APPDATA%\\Zoom\\logs"}
+    ]
+  },
+  {
+    "id": "obs_cache",
+    "name": "OBS Studio",
+    "category": "Chat, music and video",
+    "description": "Logs, crash reports and browser source caches.",
+    "protectedNote": "Keeps scenes, profiles and recordings.",
+    "safetyTier": "Safe",
+    "apps": {
+        "OBS": [
+            "obs64"
+        ]
+    },
+    "targets": [
+      {"path": "%APPDATA%\\obs-studio\\logs"},
+      {"path": "%APPDATA%\\obs-studio\\crashes"},
+      {"path": "%APPDATA%\\obs-studio\\profiler_data"},
+      {"path": "%APPDATA%\\obs-studio\\plugin_config\\obs-browser", "kind": "ElectronCacheScan"},
+      {"path": "%APPDATA%\\obs-studio\\plugin_config\\obs-browser\\*", "kind": "ElectronCacheScan"}
+    ]
+  },
+  {
+    "id": "adobe_media_cache",
+    "name": "Adobe media cache",
+    "category": "Chat, music and video",
+    "description": "Previews Premiere Pro, After Effects and Media Encoder made from your footage.",
+    "protectedNote": "Keeps projects and footage. Previews are rebuilt when a project opens, which can take a while.",
+    "safetyTier": "Optional",
+    "enabledByDefault": false,
+    "apps": {
+        "Premiere Pro": [
+            "Adobe Premiere Pro"
+        ],
+        "After Effects": [
+            "AfterFX"
+        ],
+        "Media Encoder": [
+            "Adobe Media Encoder"
+        ]
+    },
+    "targets": [
+      {"path": "%APPDATA%\\Adobe\\Common\\Media Cache Files", "requireAppClosed": true},
+      {"path": "%APPDATA%\\Adobe\\Common\\Media Cache", "requireAppClosed": true},
+      {"path": "%APPDATA%\\Adobe\\Common\\Peak Files", "requireAppClosed": true}
+    ]
+  },
+  {
+    "id": "antigravity_cache",
+    "name": "Antigravity",
+    "category": "Coding and AI apps",
+    "description": "Web caches, logs and leftover installers.",
+    "protectedNote": "Keeps conversations, brain, scratch projects, plugins and settings.",
+    "safetyTier": "Safe",
+    "apps": {
+        "Antigravity": [
+            "Antigravity"
+        ]
+    },
+    "targets": [
+      {"path": "%APPDATA%\\Antigravity", "kind": "ElectronCacheScan"},
+      {"path": "%LOCALAPPDATA%\\antigravity-updater"}
+    ]
+  },
+  {
+    "id": "claude_cache",
+    "name": "Claude",
+    "category": "Coding and AI apps",
+    "description": "Web caches and logs of the desktop app.",
+    "protectedNote": "Keeps your sign-in, sessions, projects and Cowork files.",
+    "safetyTier": "Safe",
+    "apps": {
+        "Claude": [
+            "claude"
+        ]
+    },
+    "targets": [
+      {"path": "%APPDATA%\\Claude", "kind": "ElectronCacheScan"},
+      {"path": "%LOCALAPPDATA%\\Claude-Data\\claude_*", "kind": "ElectronCacheScan"},
+      {"path": "%LOCALAPPDATA%\\Packages\\Claude_*\\LocalCache\\Roaming\\Claude", "kind": "ElectronCacheScan"}
+    ]
+  },
+  {
+    "id": "codex_chatgpt_cache",
+    "name": "Codex and ChatGPT",
+    "category": "Coding and AI apps",
+    "description": "Web caches and downloaded updates at least a day old.",
+    "protectedNote": "Keeps sessions, plugins, skills, sign-in and history.",
+    "safetyTier": "Safe",
+    "apps": {
+        "Codex": [
+            "codex"
+        ],
+        "ChatGPT": [
+            "ChatGPT"
+        ]
+    },
+    "targets": [
+      {"path": "%LOCALAPPDATA%\\Packages\\OpenAI.*\\LocalCache\\windows-updates", "minAgeMinutes": 1440},
+      {"path": "%APPDATA%\\Codex", "kind": "ElectronCacheScan"},
+      {"path": "%APPDATA%\\Codex\\web\\Codex", "kind": "ElectronCacheScan"},
+      {"path": "%LOCALAPPDATA%\\Packages\\OpenAI.ChatGPT-Desktop_*\\LocalCache\\Roaming\\ChatGPT", "kind": "ElectronCacheScan"}
+    ]
+  },
+  {
+    "id": "opencode_cache",
+    "name": "OpenCode",
+    "category": "Coding and AI apps",
+    "description": "Web caches and leftover installers.",
+    "protectedNote": "Keeps sign-ins and settings.",
+    "safetyTier": "Safe",
+    "apps": {
+        "OpenCode": [
+            "OpenCode"
+        ]
+    },
+    "targets": [
+      {"path": "%LOCALAPPDATA%\\@opencodedesktop-updater"},
+      {"path": "%APPDATA%\\ai.opencode.desktop", "kind": "ElectronCacheScan"}
+    ]
+  },
+  {
+    "id": "vscode_cache",
+    "name": "VS Code, Cursor and Windsurf",
+    "category": "Coding and AI apps",
+    "description": "Editor caches, logs and downloaded extension packages.",
+    "protectedNote": "Keeps settings, installed extensions, unsaved files and workspaces.",
+    "safetyTier": "Safe",
+    "apps": {
+        "VS Code": [
+            "Code",
+            "Code - Insiders"
+        ],
+        "VSCodium": [
+            "VSCodium"
+        ],
+        "Cursor": [
+            "Cursor"
+        ],
+        "Windsurf": [
+            "Windsurf"
+        ]
+    },
+    "targets": [
+      {"path": "%APPDATA%\\Code", "kind": "ElectronCacheScan"},
+      {"path": "%APPDATA%\\Code - Insiders", "kind": "ElectronCacheScan"},
+      {"path": "%APPDATA%\\VSCodium", "kind": "ElectronCacheScan"},
+      {"path": "%APPDATA%\\Cursor", "kind": "ElectronCacheScan"},
+      {"path": "%APPDATA%\\Windsurf", "kind": "ElectronCacheScan"}
+    ]
+  },
+  {
+    "id": "jetbrains_cache",
+    "name": "JetBrains IDEs and Android Studio",
+    "category": "Coding and AI apps",
+    "description": "Project indexes, caches and logs. Cleaned only while the IDE is closed.",
+    "protectedNote": "Keeps settings, plugins and local history. Projects are indexed again when opened.",
+    "safetyTier": "Optional",
+    "enabledByDefault": false,
+    "apps": {
+        "JetBrains IDE": [
+            "idea64",
+            "pycharm64",
+            "webstorm64",
+            "rider64",
+            "clion64",
+            "goland64",
+            "phpstorm64",
+            "datagrip64",
+            "rustrover64",
+            "rubymine64"
+        ],
+        "Android Studio": [
+            "studio64"
+        ]
+    },
+    "targets": [
+      {"path": "%LOCALAPPDATA%\\JetBrains\\*\\caches", "requireAppClosed": true},
+      {"path": "%LOCALAPPDATA%\\JetBrains\\*\\index", "requireAppClosed": true},
+      {"path": "%LOCALAPPDATA%\\JetBrains\\*\\log", "requireAppClosed": true},
+      {"path": "%LOCALAPPDATA%\\JetBrains\\*\\tmp", "requireAppClosed": true},
+      {"path": "%LOCALAPPDATA%\\Google\\AndroidStudio*\\caches", "requireAppClosed": true},
+      {"path": "%LOCALAPPDATA%\\Google\\AndroidStudio*\\index", "requireAppClosed": true},
+      {"path": "%LOCALAPPDATA%\\Google\\AndroidStudio*\\log", "requireAppClosed": true},
+      {"path": "%LOCALAPPDATA%\\Google\\AndroidStudio*\\tmp", "requireAppClosed": true}
+    ]
+  },
+  {
+    "id": "gaming_caches",
+    "name": "Game launchers",
+    "category": "Games and other apps",
+    "description": "Web caches and logs of Steam, Epic, Battle.net, EA, Riot and Roblox.",
+    "protectedNote": "Keeps games, saves and launcher sign-ins.",
+    "safetyTier": "Safe",
+    "apps": {
+        "Steam": [
+            "steam"
+        ],
+        "Epic Games": [
+            "EpicGamesLauncher"
+        ],
+        "Battle.net": [
+            "Battle.net"
+        ],
+        "EA": [
+            "EADesktop"
+        ],
+        "Riot Client": [
+            "RiotClientServices",
+            "Riot Client"
+        ],
+        "Roblox": [
+            "RobloxPlayerBeta"
+        ]
+    },
+    "targets": [
+      {"path": "%LOCALAPPDATA%\\Steam\\htmlcache", "kind": "ElectronCacheScan"},
+      {"path": "%LOCALAPPDATA%\\Steam\\htmlcache\\*", "kind": "ElectronCacheScan"},
+      {"path": "%ProgramFiles(x86)%\\Steam\\logs"},
+      {"path": "%ProgramFiles(x86)%\\Steam\\dumps"},
+      {"path": "%ProgramFiles(x86)%\\Steam\\appcache\\httpcache"},
+      {"path": "%LOCALAPPDATA%\\EpicGamesLauncher\\Saved\\webcache*", "kind": "ElectronCacheScan"},
+      {"path": "%LOCALAPPDATA%\\EpicGamesLauncher\\Saved\\webcache*\\*", "kind": "ElectronCacheScan"},
+      {"path": "%LOCALAPPDATA%\\EpicGamesLauncher\\Saved\\Crashes"},
+      {"path": "%LOCALAPPDATA%\\EpicGamesLauncher\\Saved\\Logs"},
+      {"path": "%LOCALAPPDATA%\\Battle.net\\Cache"},
+      {"path": "%LOCALAPPDATA%\\Battle.net\\BrowserCaches\\*", "kind": "ElectronCacheScan"},
+      {"path": "%LOCALAPPDATA%\\Electronic Arts\\EA Desktop\\CEF\\BrowserCache\\*", "kind": "ElectronCacheScan"},
+      {"path": "%LOCALAPPDATA%\\Roblox\\logs"},
+      {"path": "%LOCALAPPDATA%\\Roblox\\Downloads"},
+      {"path": "%LOCALAPPDATA%\\Roblox\\http"},
+      {"path": "%APPDATA%\\riot-client-ux", "kind": "ElectronCacheScan"},
+      {"path": "%APPDATA%\\Riot Client", "kind": "ElectronCacheScan"},
+      {"path": "%LOCALAPPDATA%\\Riot Games\\*\\Logs"}
+    ]
+  },
+  {
+    "id": "other_electron_caches",
+    "name": "Other desktop apps",
+    "category": "Games and other apps",
+    "description": "Caches of Docker Desktop, Figma, GitHub Desktop, Notion, Obsidian, Postman, Unity Hub and similar apps.",
+    "protectedNote": "Keeps accounts, notes, collections and settings.",
+    "safetyTier": "Safe",
+    "apps": {
+        "Docker Desktop": [
+            "Docker Desktop"
+        ],
+        "Figma": [
+            "Figma"
+        ],
+        "GitHub Desktop": [
+            "GitHubDesktop"
+        ],
+        "Notion": [
+            "Notion"
+        ],
+        "Obsidian": [
+            "Obsidian"
+        ],
+        "Postman": [
+            "Postman"
+        ],
+        "Unity Hub": [
+            "Unity Hub"
+        ],
+        "YouTube Music": [
+            "YouTube Music"
+        ]
+    },
+    "targets": [
+      {"path": "%APPDATA%\\Postman", "kind": "ElectronCacheScan"},
+      {"path": "%APPDATA%\\feishin", "kind": "ElectronCacheScan"},
+      {"path": "%APPDATA%\\Jan", "kind": "ElectronCacheScan"},
+      {"path": "%APPDATA%\\GitHub Desktop", "kind": "ElectronCacheScan"},
+      {"path": "%APPDATA%\\MongoDB Compass", "kind": "ElectronCacheScan"},
+      {"path": "%APPDATA%\\Playnite", "kind": "ElectronCacheScan"},
+      {"path": "%APPDATA%\\Nextcloud", "kind": "ElectronCacheScan"},
+      {"path": "%APPDATA%\\obsidian", "kind": "ElectronCacheScan"},
+      {"path": "%APPDATA%\\Notion", "kind": "ElectronCacheScan"},
+      {"path": "%APPDATA%\\Docker Desktop", "kind": "ElectronCacheScan"},
+      {"path": "%APPDATA%\\UnityHub", "kind": "ElectronCacheScan"},
+      {"path": "%APPDATA%\\YouTube Music", "kind": "ElectronCacheScan"},
+      {"path": "%APPDATA%\\Element", "kind": "ElectronCacheScan"},
+      {"path": "%APPDATA%\\Figma", "kind": "ElectronCacheScan"},
+      {"path": "%APPDATA%\\Upscayl", "kind": "ElectronCacheScan"},
+      {"path": "%APPDATA%\\Figma\\DesktopProfile\\*", "kind": "ElectronCacheScan"},
+      {"path": "%LOCALAPPDATA%\\Playnite\\browsercache\\Cache"}
+    ]
+  },
+  {
+    "id": "npm_dart_dev_caches",
+    "name": "npm and Dart analysis",
+    "category": "Developer downloads",
+    "description": "Downloaded npm packages, npm logs and the Dart analyzer cache.",
+    "protectedNote": "Keeps tools installed through npx and the DevTools MCP browser profile.",
+    "safetyTier": "Safe",
+    "targets": [
+      {"path": "%npm_config_cache%\\_cacache"},
+      {"path": "%npm_config_cache%\\_logs"},
+      {"path": "%LOCALAPPDATA%\\npm-cache\\_cacache"},
+      {"path": "%LOCALAPPDATA%\\npm-cache\\_logs"},
+      {"path": "%LOCALAPPDATA%\\.dartServer\\.analysis-driver"},
+      {"path": "%LOCALAPPDATA%\\.dartServer\\.pub-package-details-cache"},
+      {"path": "%USERPROFILE%\\.cache\\chrome-devtools-mcp\\*", "kind": "ElectronCacheScan", "keepSiteStorage": true},
+      {"path": "%USERPROFILE%\\.cache\\chrome-devtools-mcp\\*\\*", "kind": "ElectronCacheScan", "keepSiteStorage": true}
+    ]
+  },
+  {
+    "id": "js_package_caches",
+    "name": "Yarn, pnpm, Bun, Electron and Cypress",
+    "category": "Developer downloads",
+    "description": "Package and binary downloads.",
+    "protectedNote": "Projects keep working. Space shared with a project's node_modules is only freed once that project is gone too.",
+    "safetyTier": "Optional",
+    "enabledByDefault": false,
+    "targets": [
+      {"path": "%YARN_CACHE_FOLDER%"},
+      {"path": "%LOCALAPPDATA%\\Yarn\\Cache"},
+      {"path": "%LOCALAPPDATA%\\Yarn\\Berry\\cache"},
+      {"path": "%LOCALAPPDATA%\\pnpm-cache"},
+      {"path": "%LOCALAPPDATA%\\pnpm\\store"},
+      {"path": "%USERPROFILE%\\.bun\\install\\cache"},
+      {"path": "%LOCALAPPDATA%\\electron\\Cache"},
+      {"path": "%LOCALAPPDATA%\\electron-builder\\Cache"},
+      {"path": "%LOCALAPPDATA%\\Cypress\\Cache"}
+    ]
+  },
+  {
+    "id": "playwright_browsers",
+    "name": "Playwright and Puppeteer browsers",
+    "category": "Developer downloads",
+    "description": "Browsers downloaded for automated testing.",
+    "protectedNote": "Run \"npx playwright install\" to get them back.",
+    "safetyTier": "Optional",
+    "enabledByDefault": false,
+    "targets": [
+      {"path": "%PLAYWRIGHT_BROWSERS_PATH%"},
+      {"path": "%LOCALAPPDATA%\\ms-playwright"},
+      {"path": "%LOCALAPPDATA%\\Packages\\Claude_*\\LocalCache\\Local\\ms-playwright"},
+      {"path": "%USERPROFILE%\\.cache\\puppeteer"}
+    ]
+  },
+  {
+    "id": "python_pip_uv_cache",
+    "name": "pip and uv",
+    "category": "Developer downloads",
+    "description": "Downloaded Python packages.",
+    "protectedNote": "Keeps installed packages and virtual environments. Tools started with uvx are set up again.",
+    "safetyTier": "Optional",
+    "enabledByDefault": false,
+    "apps": {
+        "uv": [
+            "uv",
+            "uvx"
+        ]
+    },
+    "targets": [
+      {"path": "%PIP_CACHE_DIR%"},
+      {"path": "%LOCALAPPDATA%\\pip\\Cache"},
+      {"path": "%UV_CACHE_DIR%", "requireAppClosed": true},
+      {"path": "%LOCALAPPDATA%\\uv\\cache", "requireAppClosed": true}
+    ]
+  },
+  {
+    "id": "cargo_target_cache",
+    "name": "Rust and Cargo",
+    "category": "Developer downloads",
+    "description": "Shared build output and downloaded crates.",
+    "protectedNote": "Keeps source code and installed tools. The next build compiles everything again.",
+    "safetyTier": "Optional",
+    "enabledByDefault": false,
+    "apps": {
+        "Cargo": [
+            "cargo",
+            "rustc"
+        ]
+    },
+    "targets": [
+      {"path": "%CARGO_TARGET_DIR%"},
+      {"path": "%CARGO_HOME%\\registry\\cache"},
+      {"path": "%CARGO_HOME%\\registry\\src"},
+      {"path": "%USERPROFILE%\\.cargo\\registry\\cache"},
+      {"path": "%USERPROFILE%\\.cargo\\registry\\src"}
+    ]
+  },
+  {
+    "id": "gradle_cache",
+    "name": "Gradle",
+    "category": "Developer downloads",
+    "description": "Downloaded dependencies and build output.",
+    "protectedNote": "The next Android or Java build downloads them again.",
+    "safetyTier": "Optional",
+    "enabledByDefault": false,
+    "apps": {
+        "Java or Gradle": [
+            "java"
+        ]
+    },
+    "targets": [
+      {"path": "%GRADLE_USER_HOME%\\caches"},
+      {"path": "%USERPROFILE%\\.gradle\\caches"}
+    ]
+  },
+  {
+    "id": "nuget_cache",
+    "name": "NuGet",
+    "category": "Developer downloads",
+    "description": "Downloaded .NET packages.",
+    "protectedNote": "The next \"dotnet restore\" downloads them again.",
+    "safetyTier": "Optional",
+    "enabledByDefault": false,
+    "targets": [
+      {"path": "%NUGET_PACKAGES%"},
+      {"path": "%USERPROFILE%\\.nuget\\packages"},
+      {"path": "%LOCALAPPDATA%\\NuGet\\v3-cache"},
+      {"path": "%LOCALAPPDATA%\\NuGet\\plugins-cache"}
+    ]
+  },
+  {
+    "id": "pub_cache",
+    "name": "Flutter and Dart packages",
+    "category": "Developer downloads",
+    "description": "Downloaded packages.",
+    "protectedNote": "Keeps globally activated tools. Run \"flutter pub get\" in a project to restore its packages.",
+    "safetyTier": "Optional",
+    "enabledByDefault": false,
+    "targets": [
+      {"path": "%PUB_CACHE%\\hosted"},
+      {"path": "%PUB_CACHE%\\hosted-hashes"},
+      {"path": "%PUB_CACHE%\\git"},
+      {"path": "%PUB_CACHE%\\_temp"},
+      {"path": "%LOCALAPPDATA%\\Pub\\Cache\\hosted"},
+      {"path": "%LOCALAPPDATA%\\Pub\\Cache\\hosted-hashes"},
+      {"path": "%LOCALAPPDATA%\\Pub\\Cache\\git"},
+      {"path": "%LOCALAPPDATA%\\Pub\\Cache\\_temp"}
+    ]
+  },
+  {
+    "id": "go_cache",
+    "name": "Go",
+    "category": "Developer downloads",
+    "description": "Build output and downloaded modules.",
+    "protectedNote": "The next build downloads and compiles them again.",
+    "safetyTier": "Optional",
+    "enabledByDefault": false,
+    "apps": {
+        "Go": [
+            "go"
+        ]
+    },
+    "targets": [
+      {"path": "%GOCACHE%"},
+      {"path": "%LOCALAPPDATA%\\go-build"},
+      {"path": "%GOMODCACHE%"},
+      {"path": "%USERPROFILE%\\go\\pkg\\mod"}
+    ]
+  }
+]

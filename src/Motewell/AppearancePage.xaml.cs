@@ -1,0 +1,219 @@
+using System.Globalization;
+using System.Windows;
+using System.Windows.Automation;
+using System.Windows.Controls;
+using System.Windows.Media;
+using Motewell.Core;
+
+namespace Motewell;
+
+/// <summary>Where people make the app their own. Every change shows at once.</summary>
+public partial class AppearancePage : UserControl
+{
+    private static readonly string[] Colors = ["#5B9BD5", "#4DB6AC", "#7CB360", "#E0B040", "#E0804A", "#D9657B", "#A07BD0"];
+
+    // Shown only where installed, so the list differs from PC to PC.
+    private static readonly string[] Fonts =
+    [
+        "Aptos", "Arial", "Bahnschrift", "Calibri", "Candara", "Cascadia Code", "Century Gothic", "Comic Sans MS", "Consolas", "Corbel", "Franklin Gothic",
+        "Georgia", "Inter", "Open Sans", "Palatino Linotype", "Poppins", "Roboto", "Segoe Print", "Sitka Text", "Tahoma", "Times New Roman", "Trebuchet MS", "Verdana"
+    ];
+
+    private Look _look = new();
+    private bool _loading = true;
+
+    public AppearancePage()
+    {
+        InitializeComponent();
+        CornerSlider.Maximum = Look.MaxCorners;
+        foreach (var choice in Choices<GaugeStyle>())
+        {
+            var sample = (Vessel)choice.Content;
+            sample.Sample = (GaugeStyle)choice.Tag;
+            sample.Show([new Level(0.72, 0.2)]);
+        }
+
+        AddSwatch(Look.WindowsAccent, "Windows color", "\uE770");
+        AddSwatch(Look.WallpaperAccent, "Wallpaper color", "\uE91B");
+        string[] names = ["Blue", "Teal", "Green", "Yellow", "Orange", "Pink", "Purple"];
+        for (int i = 0; i < Colors.Length; i++) AddSwatch(Colors[i], names[i], string.Empty);
+        Theme.Changed += ColorSwatches;
+    }
+
+    public event Action? Changed;
+
+    public void Show(Look look)
+    {
+        _look = look;
+        _loading = true;
+        foreach (var choice in Choices<LookMode>()) choice.IsChecked = (LookMode)choice.Tag == look.Mode;
+        foreach (var choice in Choices<GaugeStyle>()) choice.IsChecked = (GaugeStyle)choice.Tag == look.Gauge;
+        foreach (var choice in Choices<LookMotion>()) choice.IsChecked = (LookMotion)choice.Tag == look.Motion;
+        foreach (var choice in Sizes()) choice.IsChecked = Math.Abs(SizeOf(choice) - look.Scale) < 0.01;
+        TintSlider.Value = look.Tint;
+        CornerSlider.Value = look.Corners;
+        TopBox.IsChecked = look.AlwaysOnTop;
+        FontButton.Content = look.Font.Length > 0 ? look.Font : "Windows font";
+        ShowAccent();
+        ColorSwatches();
+        ShowGaugeRows();
+        _loading = false;
+    }
+
+    private IEnumerable<RadioButton> Choices<T>() where T : struct, Enum =>
+        new[] { ModeWindows, ModeLight, ModeDark, ModeBlack, GaugeDust, GaugeLiquid, GaugeBlocks, GaugeRings, MotionWindows, MotionOn, MotionOff }.Where(b => b.Tag is T);
+
+    private IEnumerable<RadioButton> Sizes()
+    {
+        var panel = (Panel)((FrameworkElement)FontButton).Parent;
+        return panel.Children.OfType<Panel>().SelectMany(p => p.Children.OfType<RadioButton>()).Where(b => b.GroupName == "Size");
+    }
+
+    private static double SizeOf(RadioButton choice) => double.Parse((string)choice.Tag, CultureInfo.InvariantCulture);
+
+    private void Change(Action change)
+    {
+        if (_loading) return;
+        change();
+        Changed?.Invoke();
+    }
+
+    private void Mode_Checked(object sender, RoutedEventArgs e) => Change(() => _look.Mode = (LookMode)((RadioButton)sender).Tag);
+    private void Gauge_Checked(object sender, RoutedEventArgs e) => Change(() => _look.Gauge = (GaugeStyle)((RadioButton)sender).Tag);
+    private void Motion_Checked(object sender, RoutedEventArgs e) => Change(() => _look.Motion = (LookMotion)((RadioButton)sender).Tag);
+    private void Size_Checked(object sender, RoutedEventArgs e) => Change(() => _look.Scale = SizeOf((RadioButton)sender));
+    private void Tint_Changed(object sender, RoutedPropertyChangedEventArgs<double> e) => Change(() => _look.Tint = Math.Round(e.NewValue, 2));
+    private void Corners_Changed(object sender, RoutedPropertyChangedEventArgs<double> e) => Change(() => _look.Corners = Math.Round(e.NewValue));
+    private void Top_Changed(object sender, RoutedEventArgs e) => Change(() => _look.AlwaysOnTop = TopBox.IsChecked == true);
+
+    // ---- Color
+
+    private void AddSwatch(string accent, string name, string glyph)
+    {
+        var swatch = new RadioButton { Style = (Style)FindResource("Swatch"), Tag = accent, ToolTip = name };
+        AutomationProperties.SetName(swatch, name);
+        if (glyph.Length > 0) swatch.Content = new TextBlock { Text = glyph, FontFamily = (FontFamily)FindResource("Icons"), FontSize = 11 };
+        Swatches.Children.Add(swatch);
+    }
+
+    private void ColorSwatches()
+    {
+        foreach (var swatch in Swatches.Children.OfType<RadioButton>())
+        {
+            var color = Theme.AccentOf((string)swatch.Tag);
+            swatch.Background = new SolidColorBrush(color);
+            if (swatch.Content is TextBlock glyph) glyph.Foreground = Theme.Contrast(color, System.Windows.Media.Colors.White) > Theme.Contrast(color, System.Windows.Media.Colors.Black) ? Brushes.White : Brushes.Black;
+        }
+    }
+
+    private void ShowAccent(object? except = null)
+    {
+        bool loading = _loading;
+        _loading = true;
+        var color = Theme.AccentOf(_look.Accent);
+        foreach (var swatch in Swatches.Children.OfType<RadioButton>()) swatch.IsChecked = string.Equals((string)swatch.Tag, _look.Accent, StringComparison.OrdinalIgnoreCase);
+        if (except != HexBox) HexBox.Text = $"#{color.R:X2}{color.G:X2}{color.B:X2}";
+        if (except != HueSlider) HueSlider.Value = HueOf(color);
+        _loading = loading;
+    }
+
+    private void SetAccent(string accent, object? source)
+    {
+        _look.Accent = accent;
+        ShowAccent(source);
+    }
+
+    private void Accent_Checked(object sender, RoutedEventArgs e) => Change(() => SetAccent((string)((RadioButton)sender).Tag, null));
+    private void Hue_Changed(object sender, RoutedPropertyChangedEventArgs<double> e) => Change(() => SetAccent(HexOf(e.NewValue), HueSlider));
+
+    private void Hex_Changed(object sender, TextChangedEventArgs e)
+    {
+        if (Look.TryParseColor(HexBox.Text, out int rgb)) Change(() => SetAccent($"#{rgb:X6}", HexBox));
+    }
+
+    /// <summary>A hue at the strength of the ready-made colours.</summary>
+    internal static string HexOf(double hue)
+    {
+        const double high = 0.86, low = 0.42;
+        int Channel(double shift)
+        {
+            double k = (shift + hue / 60) % 6;
+            return (int)Math.Round(255 * (high - (high - low) * Math.Clamp(Math.Min(k, 4 - k), 0, 1)));
+        }
+        return $"#{Channel(5):X2}{Channel(3):X2}{Channel(1):X2}";
+    }
+
+    internal static double HueOf(Color c)
+    {
+        double max = Math.Max(c.R, Math.Max(c.G, c.B)), range = max - Math.Min(c.R, Math.Min(c.G, c.B));
+        if (range == 0) return 0;
+        double hue = max == c.R ? (c.G - c.B) / range : max == c.G ? (c.B - c.R) / range + 2 : (c.R - c.G) / range + 4;
+        return (hue * 60 + 360) % 360;
+    }
+
+    // ---- Which gauges, in which order
+
+    private void ShowGaugeRows()
+    {
+        GaugeRows.Children.Clear();
+        var order = _look.Gauges.Concat(Look.AllGauges.Except(_look.Gauges)).ToList();
+        foreach (var name in order)
+        {
+            int place = _look.Gauges.IndexOf(name);
+            var row = new DockPanel { Height = 32 };
+            Add("\uE76C", $"Move {name} right", 1, place >= 0 && place < _look.Gauges.Count - 1);
+            Add("\uE76B", $"Move {name} left", -1, place > 0);
+            // The last one stays: an empty window would be of no use.
+            var box = new CheckBox { Content = name, IsChecked = place >= 0, IsEnabled = place < 0 || _look.Gauges.Count > 1, Margin = new Thickness(2, 0, 0, 0) };
+            AutomationProperties.SetName(box, $"Show {name}");
+            box.Checked += (_, _) => Reorder(() => _look.Gauges.Add(name));
+            box.Unchecked += (_, _) => Reorder(() => _look.Gauges.Remove(name));
+            row.Children.Add(box);
+            GaugeRows.Children.Add(row);
+
+            void Add(string glyph, string label, int step, bool enabled)
+            {
+                var button = new Button { Content = glyph, Style = (Style)FindResource("IconButton"), FontSize = 12, Width = 32, Height = 30, IsEnabled = enabled, ToolTip = label };
+                AutomationProperties.SetName(button, label);
+                button.Click += (_, _) => Reorder(() => (_look.Gauges[place], _look.Gauges[place + step]) = (_look.Gauges[place + step], _look.Gauges[place]));
+                DockPanel.SetDock(button, Dock.Right);
+                row.Children.Add(button);
+            }
+        }
+    }
+
+    private void Reorder(Action change) => Change(() =>
+    {
+        change();
+        ShowGaugeRows();
+    });
+
+    // ---- Font
+
+    private void Font_Click(object sender, RoutedEventArgs e)
+    {
+        var menu = FontButton.ContextMenu;
+        menu.Items.Clear();
+        var installed = System.Windows.Media.Fonts.SystemFontFamilies.Select(f => f.Source).ToHashSet(StringComparer.OrdinalIgnoreCase);
+        foreach (var font in Fonts.Where(installed.Contains).Prepend(string.Empty))
+        {
+            var item = new MenuItem { Header = font.Length > 0 ? font : "Windows font", FontFamily = Theme.FontOf(font), FontSize = 14, Icon = font == _look.Font ? "\uE73E" : string.Empty };
+            item.Click += (_, _) => Change(() =>
+            {
+                _look.Font = font;
+                FontButton.Content = item.Header;
+            });
+            menu.Items.Add(item);
+        }
+        MainWindow.OpenMenu(FontButton);
+    }
+
+    private void Reset_Click(object sender, RoutedEventArgs e)
+    {
+        var fresh = new Look();
+        (_look.Mode, _look.Accent, _look.Tint, _look.Gauge, _look.Corners) = (fresh.Mode, fresh.Accent, fresh.Tint, fresh.Gauge, fresh.Corners);
+        (_look.Scale, _look.Font, _look.Motion, _look.AlwaysOnTop, _look.Gauges) = (fresh.Scale, fresh.Font, fresh.Motion, fresh.AlwaysOnTop, fresh.Gauges);
+        Changed?.Invoke();
+        Show(_look);
+    }
+}
