@@ -28,12 +28,7 @@ public partial class AppearancePage : UserControl
     {
         InitializeComponent();
         CornerSlider.Maximum = Look.MaxCorners;
-        foreach (var choice in Choices<GaugeStyle>())
-        {
-            var sample = (Vessel)choice.Content!;
-            sample.Sample = (GaugeStyle)choice.Tag!;
-            sample.Show([new Level(0.72, 0.2)]);
-        }
+        WindowCornerSlider.Maximum = Look.MaxWindowCorners;
 
         AddSwatch(Look.OwnAccent, "Motewell color", string.Empty);
         AddSwatch(Look.WindowsAccent, $"{App.SystemName} color", "Computer");
@@ -48,7 +43,6 @@ public partial class AppearancePage : UserControl
             TintSlider.Value = _look.Tint;
             ShowAccent();
         }, quietly: true));
-        OnChosen(Choices<GaugeStyle>(), choice => Change(() => _look.Gauge = (GaugeStyle)choice.Tag!));
         OnChosen(Choices<LookMotion>(), choice => Change(() => _look.Motion = (LookMotion)choice.Tag!));
         OnChosen(Sizes(), choice => Change(() => _look.Scale = SizeOf(choice)));
         OnChosen(Swatches.Children.OfType<RadioButton>(), choice => Change(() => SetAccent((string)choice.Tag!, null)));
@@ -61,11 +55,11 @@ public partial class AppearancePage : UserControl
         _look = look;
         _loading = true;
         foreach (var choice in Choices<LookMode>()) choice.IsChecked = (LookMode)choice.Tag! == look.Mode;
-        foreach (var choice in Choices<GaugeStyle>()) choice.IsChecked = (GaugeStyle)choice.Tag! == look.Gauge;
         foreach (var choice in Choices<LookMotion>()) choice.IsChecked = (LookMotion)choice.Tag! == look.Motion;
         foreach (var choice in Sizes()) choice.IsChecked = Math.Abs(SizeOf(choice) - look.Scale) < 0.01;
         TintSlider.Value = look.Tint;
         CornerSlider.Value = look.Corners;
+        WindowCornerSlider.Value = look.WindowCorners;
         TopBox.IsChecked = look.AlwaysOnTop;
         FontButton.Content = NameOf(look.Font);
         ShowAccent();
@@ -75,7 +69,7 @@ public partial class AppearancePage : UserControl
     }
 
     private IEnumerable<RadioButton> Choices<T>() where T : struct, Enum =>
-        new[] { ModeMotewell, ModeWindows, ModeLight, ModeDark, ModeBlack, GaugePlain, GaugeLiquid, GaugeBlocks, GaugeRings, MotionWindows, MotionOn, MotionOff }.Where(b => b.Tag is T);
+        new[] { ModeMotewell, ModeWindows, ModeLight, ModeDark, ModeBlack, MotionWindows, MotionOn, MotionOff }.Where(b => b.Tag is T);
 
     private IEnumerable<RadioButton> Sizes() => SizeChoices.Children.OfType<RadioButton>();
 
@@ -105,6 +99,7 @@ public partial class AppearancePage : UserControl
 
     private void Tint_Changed(object? sender, RangeBaseValueChangedEventArgs e) => Change(() => _look.Tint = Math.Round(e.NewValue, 2));
     private void Corners_Changed(object? sender, RangeBaseValueChangedEventArgs e) => Change(() => _look.Corners = Math.Round(e.NewValue));
+    private void WindowCorners_Changed(object? sender, RangeBaseValueChangedEventArgs e) => Change(() => _look.WindowCorners = Math.Round(e.NewValue));
     private void Top_Changed(object? sender, RoutedEventArgs e) => Change(() => _look.AlwaysOnTop = TopBox.IsChecked == true);
 
     // ---- Color
@@ -150,7 +145,9 @@ public partial class AppearancePage : UserControl
 
     private void Hex_Changed(object? sender, TextChangedEventArgs e)
     {
-        if (Look.TryParseColor(HexBox.Text, out int rgb)) Change(() => SetAccent($"#{rgb:X6}", HexBox));
+        // This comes a moment after the text has changed, also when it only shows what was chosen elsewhere.
+        if (!Look.TryParseColor(HexBox.Text, out int rgb) || Skin.AccentOf(_look.Accent) == Color.FromUInt32(0xFF000000 | (uint)rgb)) return;
+        Change(() => SetAccent($"#{rgb:X6}", HexBox));
     }
 
     /// <summary>A hue at the strength of the ready-made colours.</summary>
@@ -173,7 +170,7 @@ public partial class AppearancePage : UserControl
         return (hue * 60 + 360) % 360;
     }
 
-    // ---- Which gauges, in which order
+    // ---- Which gauges, in which order and style
 
     private void ShowGaugeRows()
     {
@@ -182,7 +179,7 @@ public partial class AppearancePage : UserControl
         foreach (var name in order)
         {
             int place = _look.Gauges.IndexOf(name);
-            var row = new DockPanel { Height = 32 };
+            var row = new DockPanel { Height = 46 };
             Add("Right", $"Move {name} right", 1, place >= 0 && place < _look.Gauges.Count - 1);
             Add("Left", $"Move {name} left", -1, place > 0);
             // The last one stays: an empty window would be of no use.
@@ -193,6 +190,19 @@ public partial class AppearancePage : UserControl
                 if (box.IsChecked == true) _look.Gauges.Add(name);
                 else _look.Gauges.Remove(name);
             });
+            var styles = new StackPanel { Orientation = Avalonia.Layout.Orientation.Horizontal, Margin = new Thickness(0, 0, 4, 0) };
+            foreach (var style in Enum.GetValues<GaugeStyle>())
+            {
+                var sample = new Vessel { Sample = style };
+                sample.Show([new Level(0.72, 0.2)]);
+                var choice = new RadioButton { GroupName = $"{name} style", Content = sample, Padding = new Thickness(5, 4), IsChecked = _look.StyleOf(name) == style };
+                ToolTip.SetTip(choice, style.ToString());
+                AutomationProperties.SetName(choice, $"{name} as {style.ToString().ToLowerInvariant()}");
+                OnChosen([choice], _ => Change(() => _look.GaugeStyles[name] = style));
+                styles.Children.Add(choice);
+            }
+            DockPanel.SetDock(styles, Dock.Right);
+            row.Children.Add(styles);
             row.Children.Add(box);
             GaugeRows.Children.Add(row);
 
@@ -217,10 +227,12 @@ public partial class AppearancePage : UserControl
 
     // ---- Font
 
-    private void Font_Opening(object? sender, EventArgs e)
+    /// <summary>Filled before it opens: an empty menu does not open at all.</summary>
+    internal MenuFlyout FontMenu { get; } = new() { Placement = PlacementMode.TopEdgeAlignedLeft };
+
+    private void Font_Click(object? sender, RoutedEventArgs e)
     {
-        if (FontButton.Flyout is not MenuFlyout menu) return;
-        menu.Items.Clear();
+        FontMenu.Items.Clear();
         var installed = FontManager.Current.SystemFonts.Select(f => f.Name).ToHashSet(StringComparer.OrdinalIgnoreCase);
         foreach (var font in Fonts.Where(installed.Contains).Prepend(string.Empty))
         {
@@ -230,8 +242,9 @@ public partial class AppearancePage : UserControl
                 _look.Font = font;
                 FontButton.Content = item.Header;
             });
-            menu.Items.Add(item);
+            FontMenu.Items.Add(item);
         }
+        FontMenu.ShowAt(FontButton);
     }
 
     private static string NameOf(string font) => font.Length > 0 ? font : OperatingSystem.IsWindows() ? "Windows font" : "Motewell font";
@@ -239,6 +252,7 @@ public partial class AppearancePage : UserControl
     private void Reset_Click(object? sender, RoutedEventArgs e)
     {
         var fresh = new Look();
+        (_look.GaugeStyles, _look.WindowCorners) = (fresh.GaugeStyles, fresh.WindowCorners);
         (_look.Mode, _look.Accent, _look.Tint, _look.Gauge, _look.Corners) = (fresh.Mode, fresh.Accent, fresh.Tint, fresh.Gauge, fresh.Corners);
         (_look.Scale, _look.Font, _look.Motion, _look.AlwaysOnTop, _look.Gauges) = (fresh.Scale, fresh.Font, fresh.Motion, fresh.AlwaysOnTop, fresh.Gauges);
         Changed?.Invoke();

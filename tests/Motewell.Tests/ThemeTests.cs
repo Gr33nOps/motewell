@@ -70,6 +70,11 @@ public sealed class ThemeTests
         Assert.Equal((LookMode.Motewell, "motewell", 0.0, Look.MaxCorners, Look.MinScale, ""), (look.Mode, look.Accent, look.Tint, look.Corners, look.Scale, look.Font));
         Assert.Equal(["RAM"], look.Gauges);
 
+        look.GaugeStyles = new() { ["CPU"] = GaugeStyle.Rings, ["GPU"] = GaugeStyle.Rings, ["RAM"] = (GaugeStyle)9 };
+        (look.Gauge, look.WindowCorners) = (GaugeStyle.Blocks, 500);
+        look.Repair();
+        Assert.Equal((GaugeStyle.Rings, GaugeStyle.Blocks, 1, Look.MaxWindowCorners), (look.StyleOf("CPU"), look.StyleOf("RAM"), look.GaugeStyles.Count, look.WindowCorners));
+
         look.Gauges = [];
         look.Repair();
         Assert.Equal(Look.AllGauges, look.Gauges);
@@ -96,10 +101,11 @@ public sealed class ThemeTests
         try
         {
             var repo = new RuleRepository(appDataDir: folder);
-            repo.SaveSettings(new UserSettings { Look = new Look { Mode = LookMode.Black, Accent = "#12AB9F", Gauge = GaugeStyle.Rings, Gauges = ["RAM", "Storage"], Font = "Georgia", Scale = 1.2 } });
+            repo.SaveSettings(new UserSettings { Look = new Look { Mode = LookMode.Black, Accent = "#12AB9F", Gauge = GaugeStyle.Rings, Gauges = ["RAM", "Storage"], Font = "Georgia", Scale = 1.2, GaugeStyles = { ["CPU"] = GaugeStyle.Liquid }, WindowCorners = 22 } });
             var look = repo.LoadSettings().Look;
             Assert.Equal((LookMode.Black, "#12AB9F", GaugeStyle.Rings, "Georgia", 1.2), (look.Mode, look.Accent, look.Gauge, look.Font, look.Scale));
             Assert.Equal(["RAM", "Storage"], look.Gauges);
+            Assert.Equal((GaugeStyle.Liquid, GaugeStyle.Rings, 22.0), (look.StyleOf("CPU"), look.StyleOf("RAM"), look.WindowCorners));
         }
         finally
         {

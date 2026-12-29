@@ -111,8 +111,11 @@ public partial class MainWindow : ChromeWindow
             _scale = look.Scale;
             var screen = (_isShown ? Screens.ScreenFromWindow(this) : null) ?? Screens.Primary;
             var most = screen is null ? new Size(double.PositiveInfinity, double.PositiveInfinity) : screen.WorkingArea.Size.ToSize(screen.Scaling);
-            (MinWidth, MinHeight) = (Math.Min(360 * _scale, most.Width), Math.Min(420 * _scale, most.Height));
-            if (WindowState == WindowState.Normal) (Width, Height) = (Math.Min(width * _scale, most.Width), Math.Min(height * _scale, most.Height));
+            var least = new Size(Math.Min(360 * _scale, most.Width), Math.Min(420 * _scale, most.Height));
+            // The new limit must neither stop the window from shrinking nor push it before it grows.
+            (MinWidth, MinHeight) = (Math.Min(MinWidth, least.Width), Math.Min(MinHeight, least.Height));
+            if (WindowState == WindowState.Normal) SetSize(Math.Min(width * _scale, most.Width), Math.Min(height * _scale, most.Height));
+            (MinWidth, MinHeight) = (least.Width, least.Height);
         }
 
         var columns = new Dictionary<string, Control> { ["Storage"] = StorageColumn, ["CPU"] = CpuColumn, ["RAM"] = RamColumn };

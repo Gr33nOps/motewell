@@ -59,7 +59,7 @@
                                     <StackPanel Orientation="Horizontal" Spacing="6"><TextBlock Classes="soft" Text="Storage"/><local:Glyph Kind="Right" Size="9" Foreground="{DynamicResource TextSoft}"/></StackPanel>
                                     <Viewbox StretchDirection="DownOnly" HorizontalAlignment="Left"><TextBlock x:Name="StorageNumber" Classes="number" Text="&#x2013;" FontFamily="{DynamicResource FontDisplay}" FontSize="28" FontWeight="SemiBold"/></Viewbox>
                                 </StackPanel>
-                                <local:Vessel x:Name="StorageVessel"/>
+                                <local:Vessel x:Name="StorageVessel" Gauge="Storage"/>
                             </DockPanel>
                         </Button>
                         <Panel Grid.Row="1" Margin="0,12,0,0">
@@ -74,7 +74,7 @@
                                     <StackPanel Orientation="Horizontal" Spacing="6"><TextBlock Classes="soft" Text="CPU"/><local:Glyph Kind="Right" Size="9" Foreground="{DynamicResource TextSoft}"/></StackPanel>
                                     <Viewbox StretchDirection="DownOnly" HorizontalAlignment="Left"><TextBlock x:Name="CpuNumber" Classes="number" Text="&#x2013;" FontFamily="{DynamicResource FontDisplay}" FontSize="28" FontWeight="SemiBold"/></Viewbox>
                                 </StackPanel>
-                                <local:Vessel x:Name="CpuVessel"/>
+                                <local:Vessel x:Name="CpuVessel" Gauge="CPU"/>
                             </DockPanel>
                         </Button>
                         <Button x:Name="EaseButton" ContentTemplate="{StaticResource Shrink}" Grid.Row="1" Content="Calm" Height="42" Padding="4,0" Margin="0,12,0,0" IsEnabled="False" Click="Ease_Click" ToolTip.Tip="Slows down busy background apps"/>
@@ -86,7 +86,7 @@
                                     <StackPanel Orientation="Horizontal" Spacing="6"><TextBlock Classes="soft" Text="RAM"/><local:Glyph Kind="Right" Size="9" Foreground="{DynamicResource TextSoft}"/></StackPanel>
                                     <Viewbox StretchDirection="DownOnly" HorizontalAlignment="Left"><TextBlock x:Name="RamNumber" Classes="number" Text="&#x2013;" FontFamily="{DynamicResource FontDisplay}" FontSize="28" FontWeight="SemiBold"/></Viewbox>
                                 </StackPanel>
-                                <local:Vessel x:Name="RamVessel"/>
+                                <local:Vessel x:Name="RamVessel" Gauge="RAM"/>
                             </DockPanel>
                         </Button>
                         <Button x:Name="FreeButton" ContentTemplate="{StaticResource Shrink}" Grid.Row="1" Content="Free" Height="42" Padding="4,0" Margin="0,12,0,0" IsEnabled="False" Click="Free_Click" ToolTip.Tip="Takes back memory idle apps are not using"/>

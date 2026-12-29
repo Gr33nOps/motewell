@@ -47,8 +47,10 @@ public sealed class Vessel : Control
 
     static Vessel() => AffectsRender<Vessel>(TrackProperty, FillProperty, WarningProperty, CriticalProperty, LabelBrushProperty, RadiusProperty);
 
-    /// <summary>A fixed style, for the samples people choose from. Otherwise the chosen one is used.</summary>
+    /// <summary>A fixed style, for the samples people choose from. Otherwise the one chosen for <see cref="Gauge"/> is used.</summary>
     public GaugeStyle? Sample { get; set; }
+    /// <summary>Which of <see cref="Look.AllGauges"/> this is.</summary>
+    public string Gauge { get; set; } = string.Empty;
     public double Radius { get => GetValue(RadiusProperty); set => SetValue(RadiusProperty, value); }
     public IBrush? Track { get => GetValue(TrackProperty); set => SetValue(TrackProperty, value); }
     public IBrush? Fill { get => GetValue(FillProperty); set => SetValue(FillProperty, value); }
@@ -155,7 +157,7 @@ public sealed class Vessel : Control
         dc.DrawRectangle(Brushes.Transparent, null, new Rect(0, 0, width, height)); // clickable everywhere
         int count = Math.Max(1, _bars.Count);
         double light = _light;
-        var style = Sample ?? Skin.Look.Gauge;
+        var style = Sample ?? Skin.Look.StyleOf(Gauge);
         if (style == GaugeStyle.Rings)
         {
             DrawRings(dc, width, height, light);

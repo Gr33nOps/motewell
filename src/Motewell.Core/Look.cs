@@ -15,7 +15,7 @@ public enum LookMotion { Windows, On, Off }
 public sealed class Look
 {
     public const string OwnAccent = "motewell", WindowsAccent = "windows", WallpaperAccent = "wallpaper";
-    public const double MinScale = 0.85, MaxScale = 1.4, MaxCorners = 20;
+    public const double MinScale = 0.85, MaxScale = 1.4, MaxCorners = 20, MaxWindowCorners = 28;
     private const double WindowsTint = 0.2;
     public static readonly IReadOnlyList<string> AllGauges = ["Storage", "CPU", "RAM"];
 
@@ -26,8 +26,11 @@ public sealed class Look
 
     /// <summary>How much of the accent the background takes on, 0 to 1.</summary>
     public double Tint { get; set; }
+    /// <summary>The style of every gauge that has none of its own.</summary>
     public GaugeStyle Gauge { get; set; }
+    public Dictionary<string, GaugeStyle> GaugeStyles { get; set; } = [];
     public double Corners { get; set; } = 7;
+    public double WindowCorners { get; set; } = 10;
     public double Scale { get; set; } = 1;
 
     /// <summary>A font family, or empty for the Windows font.</summary>
@@ -37,6 +40,8 @@ public sealed class Look
 
     /// <summary>The gauges on the home screen, from left to right.</summary>
     public List<string> Gauges { get; set; } = [.. AllGauges];
+
+    public GaugeStyle StyleOf(string gauge) => GaugeStyles.TryGetValue(gauge, out var style) ? style : Gauge;
 
     /// <summary>Motewell's look and the Windows look each bring their own colour, unless the user picked one.</summary>
     public void Choose(LookMode mode)
@@ -54,7 +59,9 @@ public sealed class Look
         if (!Enum.IsDefined(Motion)) Motion = default;
         if (Accent is not (OwnAccent or WindowsAccent or WallpaperAccent) && !TryParseColor(Accent, out _)) Accent = OwnAccent;
         Tint = Limit(Tint, 0, 1, 0);
+        GaugeStyles = (GaugeStyles ?? []).Where(s => AllGauges.Contains(s.Key) && Enum.IsDefined(s.Value)).ToDictionary();
         Corners = Limit(Corners, 0, MaxCorners, 7);
+        WindowCorners = Limit(WindowCorners, 0, MaxWindowCorners, 10);
         Scale = Limit(Scale, MinScale, MaxScale, 1);
         Font ??= string.Empty;
         Gauges = (Gauges ?? []).Where(AllGauges.Contains).Distinct().ToList();

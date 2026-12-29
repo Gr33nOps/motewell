@@ -14,10 +14,11 @@
         <Setter Property="UseLayoutRounding" Value="True"/>
         <Setter Property="Template">
             <ControlTemplate>
-                <Panel>
+                <!-- Not left out: what is cut off the corners still has to answer the mouse for resizing. -->
+                <Panel Background="Transparent">
                     <Border Name="PART_TransparencyFallback" IsHitTestVisible="False"/>
-                    <Border Background="{TemplateBinding Background}" Padding="{TemplateBinding OffScreenMargin}">
-                        <Border Name="Frame" BorderBrush="{DynamicResource Line}" BorderThickness="1">
+                    <Border Background="{TemplateBinding Background}" CornerRadius="{TemplateBinding Rounding}" ClipToBounds="True" Padding="{TemplateBinding OffScreenMargin}">
+                        <Border Name="Frame" BorderBrush="{DynamicResource Line}" BorderThickness="1" CornerRadius="{TemplateBinding Rounding}" ClipToBounds="True">
                             <VisualLayerManager Name="PART_VisualLayerManager">
                                 <ContentPresenter Name="PART_ContentPresenter" Content="{TemplateBinding Content}" ContentTemplate="{TemplateBinding ContentTemplate}"/>
                             </VisualLayerManager>

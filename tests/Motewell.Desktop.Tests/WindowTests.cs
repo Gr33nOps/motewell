@@ -80,12 +80,12 @@ public sealed class WindowTests : TestSandbox
     private static string Status(MainWindow window) => window.Find<TextBlock>("StatusText")!.Text ?? "";
 
     /// <summary>A real click at the middle of the control, so anything lying on top of it would get it instead.</summary>
-    private static void Click(Control control)
+    private static void Click(Control control, double part = 0.5)
     {
         Dispatcher.UIThread.RunJobs();
         var window = (Window)TopLevel.GetTopLevel(control)!;
         window.UpdateLayout();
-        var at = control.TranslatePoint(new Point(control.Bounds.Width / 2, control.Bounds.Height / 2), window)!.Value;
+        var at = control.TranslatePoint(new Point(control.Bounds.Width * part, control.Bounds.Height / 2), window)!.Value;
         window.MouseMove(at);
         window.MouseDown(at, MouseButton.Left);
         window.MouseUp(at, MouseButton.Left);
@@ -286,7 +286,7 @@ public sealed class WindowTests : TestSandbox
         Shoot(window, "appearance");
         Click(window.GetVisualDescendants().OfType<RadioButton>().Single(b => b.Name == "ModeDark"));
         Assert.True(((ISolidColorBrush)window.Background!).Color.R < 40);
-        Click(window.GetVisualDescendants().OfType<RadioButton>().Single(b => b.Name == "GaugeRings"));
+        Click(window.GetVisualDescendants().OfType<RadioButton>().Single(b => Avalonia.Automation.AutomationProperties.GetName(b) == "CPU as rings"));
         window.Find<AppearancePage>("LookPage")!.GetVisualDescendants().OfType<ScrollViewer>().First().ScrollToEnd();
         Shoot(window, "appearance-end");
         double width = window.Width;
@@ -297,7 +297,8 @@ public sealed class WindowTests : TestSandbox
         window.Close();
 
         var look = new RuleRepository(In("rules.json"), In("settings")).LoadSettings().Look;
-        Assert.Equal((LookMode.Dark, GaugeStyle.Rings, 1.2), (look.Mode, look.Gauge, look.Scale));
+        Assert.Equal((LookMode.Dark, GaugeStyle.Rings, 1.2), (look.Mode, look.StyleOf("CPU"), look.Scale));
+        Assert.Equal(GaugeStyle.Plain, look.StyleOf("Storage"));
     }
 
     [AvaloniaTheory]
@@ -309,6 +310,61 @@ public sealed class WindowTests : TestSandbox
     {
         var window = await OpenAsync(s => (s.Look.Mode, s.Look.Gauge, s.Look.Scale) = (mode, gauge, scale));
         Shoot(window, $"look-{mode}-{gauge}");
+        window.Close();
+    }
+
+    [AvaloniaFact]
+    public async Task EverySetting_AnswersAClick()
+    {
+        var window = await OpenAsync();
+        Choose(window, "AppearanceItem");
+        var page = window.Find<AppearancePage>("LookPage")!;
+        T Part<T>(string name) where T : Control => page.FindControl<T>(name)!;
+        void Pick(Control control, double part = 0.5)
+        {
+            control.BringIntoView();
+            Dispatcher.UIThread.RunJobs();
+            window.UpdateLayout();
+            Click(control, part);
+        }
+        Look Now() => Skin.Look;
+
+        foreach (var choice in page.GetVisualDescendants().OfType<RadioButton>().ToList())
+        {
+            if (choice.IsChecked == true) continue;
+            Pick(choice);
+            Assert.True(choice.IsChecked, $"{Avalonia.Automation.AutomationProperties.GetName(choice)} {choice.Content}");
+            if (choice.GroupName == "Accent") Assert.Equal(choice.Tag, Now().Accent);
+        }
+        Assert.Equal((LookMode.Black, "#A07BD0", GaugeStyle.Rings, 1.4), (Now().Mode, Now().Accent, Now().StyleOf("RAM"), Now().Scale));
+        Pick(Part<UniformGrid>("SizeChoices").Children[1]);
+
+        Pick(Part<Slider>("TintSlider"), 0.9);
+        Assert.InRange(Now().Tint, 0.7, 1);
+        Pick(Part<Slider>("CornerSlider"), 0.9);
+        Assert.InRange(Now().Corners, 15, 20);
+        Pick(Part<Slider>("WindowCornerSlider"), 0.1);
+        Assert.InRange(Now().WindowCorners, 1, 6);
+        Pick(Part<Slider>("HueSlider"), 0.35);
+        Assert.StartsWith("#", Now().Accent);
+        Assert.NotEqual("#A07BD0", Now().Accent);
+        Pick(Part<CheckBox>("TopBox"));
+        Assert.True(window.Topmost);
+        Pick(page.GetVisualDescendants().OfType<Button>().First(b => Avalonia.Automation.AutomationProperties.GetName(b) == "Move Storage right"));
+        Assert.Equal(["CPU", "Storage", "RAM"], Now().Gauges);
+
+        Pick(Part<Button>("FontButton"));
+        var fonts = page.FontMenu.Items.OfType<MenuItem>().ToList();
+        Assert.True(page.FontMenu.IsOpen);
+        Assert.True(fonts.Count > 1, "no fonts");
+        Click(fonts[1]);
+        Assert.Equal(fonts[1].Header, Now().Font);
+        Assert.Equal(fonts[1].Header, Part<Button>("FontButton").Content);
+        Assert.False(page.FontMenu.IsOpen);
+
+        Click(Part<Button>("ResetButton"));
+        Assert.Equal((LookMode.Motewell, Look.OwnAccent, "", 7), (Now().Mode, Now().Accent, Now().Font, Now().Corners));
+        Assert.False(window.Topmost);
         window.Close();
     }
 

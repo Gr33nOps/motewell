@@ -2,22 +2,24 @@ using Avalonia;
 using Avalonia.Controls;
 using Avalonia.Input;
 using Avalonia.Interactivity;
+using System.Runtime.InteropServices;
 
 namespace Motewell;
 
 /// <summary>A window without the system's title bar. The empty part of its top edge moves it.</summary>
-public abstract class ChromeWindow : Window
+public abstract partial class ChromeWindow : Window
 {
     private const double CaptionHeight = 42, Edge = 6;
 
     protected ChromeWindow()
     {
-        // On Linux "BorderOnly" would come with a shadow, which is a black band on desktops without transparency.
-        WindowDecorations = OperatingSystem.IsLinux() ? WindowDecorations.None : WindowDecorations.BorderOnly;
-        // Without this Windows 10 keeps a white strip along the top.
-        ExtendClientAreaToDecorationsHint = OperatingSystem.IsWindows();
-        // Windows still offers its own edges for resizing. Linux desktops do not without a title bar.
-        if (!OperatingSystem.IsLinux()) return;
+        // Nothing of the system's own frame: Windows 10 draws a white line along its top, and its corners cannot be changed.
+        WindowDecorations = WindowDecorations.None;
+        TransparencyLevelHint = [WindowTransparencyLevel.Transparent];
+        if (OperatingSystem.IsWindows()) KeepSnapping();
+        Opened += (_, _) => Round();
+        AttachedToVisualTree += (_, _) => { Skin.Changed += Round; Round(); };
+        DetachedFromVisualTree += (_, _) => Skin.Changed -= Round;
         AddHandler(PointerMovedEvent, (_, e) => Cursor = EdgeAt(e) is { } edge ? new Cursor(CursorOf(edge)) : null, RoutingStrategies.Tunnel);
         AddHandler(PointerPressedEvent, (_, e) =>
         {
@@ -25,6 +27,61 @@ public abstract class ChromeWindow : Window
             e.Handled = true;
             BeginResizeDrag(edge, e);
         }, RoutingStrategies.Tunnel);
+    }
+
+    /// <summary>Windows only lines up windows with the edges of the screen when they have a frame, so this one has one that takes no room and is not drawn.</summary>
+    private void KeepSnapping()
+    {
+        const uint thickFrame = 0x00040000;
+        const uint calculateSize = 0x0083, paintFrame = 0x0085, activateFrame = 0x0086;
+        const int renderingPolicy = 2, disabled = 1;
+        Win32Properties.SetWindowCornerPreference(this, Win32Properties.WindowCornerPreference.DoNotRound);
+        Win32Properties.AddWindowStylesCallback(this, (style, extended) => (CanResize ? style | thickFrame : style, extended));
+        Win32Properties.AddWndProcHookCallback(this, (IntPtr window, uint message, IntPtr w, IntPtr l, ref bool handled) =>
+        {
+            if (message is not (calculateSize or paintFrame or activateFrame) || message == calculateSize && WindowState == WindowState.Maximized) return IntPtr.Zero;
+            handled = true;
+            return message == activateFrame ? 1 : IntPtr.Zero;
+        });
+        Opened += (_, _) =>
+        {
+            int value = disabled;
+            if (TryGetPlatformHandle() is { } handle) _ = DwmSetWindowAttribute(handle.Handle, renderingPolicy, ref value, sizeof(int));
+        };
+    }
+
+    protected void SetSize(double width, double height)
+    {
+        // Avalonia would add room for the frame, which here takes none, and the window would grow with every change.
+        if (OperatingSystem.IsWindows() && IsVisible && TryGetPlatformHandle() is { HandleDescriptor: "HWND" } handle)
+        {
+            const uint noMove = 2, noOrder = 4, noActivate = 16;
+            SetWindowPos(handle.Handle, 0, 0, 0, (int)Math.Round(width * RenderScaling), (int)Math.Round(height * RenderScaling), noMove | noOrder | noActivate);
+        }
+        else
+        {
+            (Width, Height) = (width, height);
+        }
+    }
+
+    [LibraryImport("user32.dll")]
+    [return: MarshalAs(UnmanagedType.Bool)]
+    private static partial bool SetWindowPos(IntPtr window, IntPtr after, int x, int y, int width, int height, uint flags);
+
+    [LibraryImport("dwmapi.dll")]
+    private static partial int DwmSetWindowAttribute(IntPtr window, int attribute, ref int value, int size);
+
+    public static readonly StyledProperty<CornerRadius> RoundingProperty = AvaloniaProperty.Register<ChromeWindow, CornerRadius>(nameof(Rounding));
+
+    public CornerRadius Rounding { get => GetValue(RoundingProperty); private set => SetValue(RoundingProperty, value); }
+
+    /// <summary>Square where the corners would come out black, and where they meet those of the screen.</summary>
+    private void Round() => Rounding = new CornerRadius(WindowState == WindowState.Normal && ActualTransparencyLevel == WindowTransparencyLevel.Transparent ? Skin.Look.WindowCorners : 0);
+
+    protected override void OnPropertyChanged(AvaloniaPropertyChangedEventArgs change)
+    {
+        base.OnPropertyChanged(change);
+        if (change.Property == WindowStateProperty || change.Property == ActualTransparencyLevelProperty) Round();
     }
 
     protected override Type StyleKeyOverride => typeof(ChromeWindow);

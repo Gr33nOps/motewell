@@ -33,8 +33,8 @@ Motewell comes with its own look. **Appearance**, in the ⋯ menu, changes it:
 
 - **Theme**: Motewell, Windows, light, dark or black. **Windows** follows your PC: light or dark, and the accent colour.
 - **Color**: Motewell's blue, the Windows accent, one taken from your wallpaper, a ready-made one, or any other by slider or code. **Background tint** sets how much of it the window takes on.
-- **Gauges**: plain, liquid, blocks or rings. Choose which ones to show and in what order.
-- **Corners** from square to round, four **sizes**, and any of the common **fonts** you have installed.
+- **Gauges**: plain, liquid, blocks or rings, chosen for each gauge on its own. Choose which ones to show and in what order.
+- **Corners** from square to round, for the window and for its buttons, four **sizes**, and any of the common **fonts** you have installed.
 - **Animations** and **Always on top**.
 
 Yellow and red keep their meaning in every look. Text stays readable whatever you pick, because Motewell adjusts colours that would be too faint. **Reset** goes back to the start. Until you choose otherwise, contrast themes and turned-off animations in Windows apply here too.
