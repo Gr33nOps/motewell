@@ -42,14 +42,24 @@
         <Setter Property="FocusAdorner" Value="{StaticResource FocusRing}"/>
         <Setter Property="Template">
             <ControlTemplate>
-                <ContentPresenter Name="PART_ContentPresenter" Background="{TemplateBinding Background}" CornerRadius="{DynamicResource Corner}" Padding="{TemplateBinding Padding}"
-                                  Content="{TemplateBinding Content}" ContentTemplate="{TemplateBinding ContentTemplate}"
-                                  HorizontalContentAlignment="{TemplateBinding HorizontalContentAlignment}" VerticalContentAlignment="{TemplateBinding VerticalContentAlignment}"/>
+                <Border Background="{TemplateBinding Background}" CornerRadius="{DynamicResource Corner}" ClipToBounds="True">
+                    <Panel>
+                        <local:Glide Name="Glide" Brush="{DynamicResource Accent}" IsVisible="False"/>
+                        <ContentPresenter Name="PART_ContentPresenter" Padding="{TemplateBinding Padding}"
+                                          Content="{TemplateBinding Content}" ContentTemplate="{TemplateBinding ContentTemplate}"
+                                          HorizontalContentAlignment="{TemplateBinding HorizontalContentAlignment}" VerticalContentAlignment="{TemplateBinding VerticalContentAlignment}"/>
+                    </Panel>
+                </Border>
             </ControlTemplate>
         </Setter>
         <Style Selector="^:pointerover"><Setter Property="Background" Value="{DynamicResource RaisedHover}"/></Style>
         <Style Selector="^:pressed"><Setter Property="Background" Value="{DynamicResource Line}"/></Style>
         <Style Selector="^:disabled"><Setter Property="Opacity" Value="0.45"/></Style>
+        <!-- Cannot be pressed yet, but something is happening. -->
+        <Style Selector="^.busy">
+            <Setter Property="Opacity" Value="0.85"/>
+            <Style Selector="^ /template/ local|Glide#Glide"><Setter Property="IsVisible" Value="True"/></Style>
+        </Style>
 
         <Style Selector="^.primary">
             <Setter Property="Background" Value="{DynamicResource Accent}"/>

@@ -33,7 +33,10 @@ public sealed class Vessel : Control
 
     private readonly List<Bar> _bars = [];
 
-    private readonly Tween _rise, _fade;
+    private readonly Tween _rise, _fade, _measure;
+    /// <summary>Where the light is that shows a number is being worked out, and how strong. It is not there at 0.</summary>
+    private double _lightAt, _glow;
+    private bool _isMeasuring;
     /// <summary>The strength of the lighter part, which fades in and out while it is being cleaned.</summary>
     private double _light = Light;
 
@@ -69,9 +72,53 @@ public sealed class Vessel : Control
         }
     }
 
+    /// <summary>Sends a light along the gauge until the number is there. Then it fades on its way.</summary>
+    public bool IsMeasuring
+    {
+        get => _isMeasuring;
+        set
+        {
+            if (_isMeasuring == value) return;
+            _isMeasuring = value;
+            Travel();
+        }
+    }
+
+    internal bool IsLit => _glow > 0;
+
+    private void Travel()
+    {
+        double at = _lightAt, glow = _glow;
+        if (!Moves || TopLevel.GetTopLevel(this) is null || !_isMeasuring && glow == 0)
+        {
+            _measure.Stop();
+            _glow = 0;
+            InvalidateVisual();
+        }
+        else if (_isMeasuring)
+        {
+            _measure.Start(Glide.Crossing, t =>
+            {
+                _lightAt = t;
+                _glow = Math.Min(1, _glow + 0.08);
+                InvalidateVisual();
+            }, forever: true);
+        }
+        else
+        {
+            var time = TimeSpan.FromMilliseconds(400);
+            _measure.Start(time, t =>
+            {
+                _lightAt = at + t * (time / Glide.Crossing);
+                _glow = glow * (1 - t);
+                InvalidateVisual();
+            });
+        }
+    }
+
     public Vessel()
     {
-        (_rise, _fade) = (new Tween(this), new Tween(this));
+        (_rise, _fade, _measure) = (new Tween(this), new Tween(this), new Tween(this));
         // The style and the animation setting can change while the gauge is on screen.
         AttachedToVisualTree += (_, _) => { Skin.Changed += Restyle; Restyle(); };
         DetachedFromVisualTree += (_, _) => Skin.Changed -= Restyle;
@@ -84,6 +131,7 @@ public sealed class Vessel : Control
     {
         if (!Moves) Arrive();
         Fade();
+        if (_isMeasuring != _measure.IsRunning || !Moves) Travel();
         InvalidateVisual();
     }
 
@@ -178,13 +226,28 @@ public sealed class Vessel : Control
                 using (dc.PushClip(new RoundedRect(rect, radius)))
                 {
                     dc.DrawRectangle(Track, null, rect);
+                    Shine(Fill, 0.5);
                     if (bar is not null && style == GaugeStyle.Liquid) DrawLiquid(dc, bar, rect, light);
                     else if (bar is not null) DrawBar(dc, bar, rect, light);
+                    if (bar is not null)
+                    {
+                        using (dc.PushClip(rect.WithY(height * (1 - bar.Used)))) Shine(OnFill, 0.4);
+                    }
+
+                    void Shine(IBrush? brush, double strength)
+                    {
+                        if (_glow <= 0) return;
+                        double band = height * 0.4;
+                        dc.DrawRectangle(Glide.Light(brush, strength * _glow, upright: true), null, new Rect(rect.X, height - _lightAt * (height + band), each, band));
+                    }
                 }
             }
             if (bar is not null) DrawLabel(dc, bar, bar.Used * rect.Height > 24 ? FillOf(bar) : Track, new Point(rect.X + rect.Width / 2, rect.Bottom - (style == GaugeStyle.Blocks ? 12.5 : 14 + radius / 4)), 11, each - 4);
         }
     }
+
+    /// <summary>The light on what is filled, which has a strong colour of its own. The empty part takes the colour of the gauge.</summary>
+    private static readonly IBrush OnFill = Brushes.White;
 
     /// <summary>What can be cleaned as part of the whole, never so little that it cannot be seen.</summary>
     private static double LightShare(Bar bar, double length) => bar.Cleanable < 0.0005 ? 0 : Math.Min(Math.Clamp(bar.Used, 0, 1), Math.Max(7 / length, bar.Cleanable));
@@ -244,6 +307,9 @@ public sealed class Vessel : Control
             if (i == first && first > 0) block = block.WithHeight(block.Height + each + space);
             bool isLight = i < used && i >= used - top;
             using (dc.PushOpacity(isLight ? light : 1)) dc.DrawRectangle(i >= used ? Track : FillOf(bar!), null, block, radius, radius);
+            double glow = _glow * 0.5 * (1 - Math.Abs((i + 0.5) / count - (_lightAt * 1.4 - 0.2)) / 0.2);
+            if (glow <= 0) continue;
+            using (dc.PushOpacity(glow)) dc.DrawRectangle(i < used ? OnFill : Fill, null, block, radius, radius);
         }
     }
 
@@ -256,12 +322,30 @@ public sealed class Vessel : Control
         {
             var center = new Point(width / 2, cell * (i + 0.5));
             dc.DrawEllipse(null, new Pen(Track, thick), center, radius, radius);
-            if (i >= _bars.Count) continue;
+            if (i >= _bars.Count)
+            {
+                Shine();
+                continue;
+            }
             var bar = _bars[i];
             double used = Math.Clamp(bar.Used, 0, 1), top = LightShare(bar, 2 * Math.PI * radius), seam = top > 0 ? Seam / (2 * Math.PI * radius) : 0;
             Arc(center, radius, 0, used - top - seam, FillOf(bar), 1);
             if (top > 0) Arc(center, radius, used - top, used, FillOf(bar), light);
+            Shine();
             DrawLabel(dc, bar, null, center, Math.Clamp(size * 0.2, 9, 15), size - thick * 2);
+
+            // Strongest at its head, with a tail that thins out.
+            void Shine()
+            {
+                const int steps = 24;
+                const double length = 0.3;
+                for (int s = 0; _glow > 0 && s < steps; s++)
+                {
+                    double from = _lightAt - length + length * s / steps, part = length / steps;
+                    bool filled = i < _bars.Count && (from + part / 2 + 1) % 1 < _bars[i].Used;
+                    Arc(center, radius, from, from + part, filled ? OnFill : Fill, (filled ? 0.55 : 0.9) * _glow * (s + 1) / steps);
+                }
+            }
         }
 
         void Arc(Point center, double r, double from, double to, IBrush? brush, double opacity)

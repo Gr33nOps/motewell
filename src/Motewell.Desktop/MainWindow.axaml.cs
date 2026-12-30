@@ -17,6 +17,7 @@ public partial class MainWindow : ChromeWindow
     private static readonly TimeSpan ShortestSweep = TimeSpan.FromSeconds(1.1);
 
     private readonly RuleRepository _repo;
+    private const string Checking = "Checking";
     private readonly CleaningEngine _engine;
     private readonly PerformanceModel _performance = new();
     private readonly bool _isAdmin = Machine.IsAdministrator();
@@ -44,6 +45,7 @@ public partial class MainWindow : ChromeWindow
         _settings = _repo.LoadSettings();
         Skin.Use(_settings.Look);
         InitializeComponent();
+        foreach (var button in new[] { CleanButton, PageCleanButton, EaseButton, CpuPage.Action, FreeButton, RamPage.Action }) SetAction(button, Checking, false, false, busy: true);
         ApplyLook();
         LookPage.Changed += () =>
         {
@@ -94,6 +96,7 @@ public partial class MainWindow : ChromeWindow
             RamPage.Acted += Free;
             ShowDrives();
             ShowLifetime();
+            CpuVessel.IsMeasuring = RamVessel.IsMeasuring = true;
             await Task.WhenAll(ScanAsync(), StartReadingAsync());
         };
     }
@@ -149,26 +152,29 @@ public partial class MainWindow : ChromeWindow
             CpuNumber.Text = $"{snapshot.CpuPercent:0}%";
             CpuVessel.Show([new Level(snapshot.CpuPercent / 100, _performance.BusyBackgroundPercent / 100, "", Level.Of(snapshot.CpuPercent))]);
         }
+        CpuVessel.IsMeasuring = RamVessel.IsMeasuring = !_performance.IsReady;
         SetAccessibleName(CpuTile, $"CPU, {CpuNumber.Text} used");
         SetAccessibleName(RamTile, $"RAM, {RamNumber.Text} used");
         ToolTip.SetTip(RamTile, $"{ByteFormatter.Format(memory.UsedBytes)} of {ByteFormatter.Format(memory.TotalBytes)}");
 
-        var free = _performance.IdleBytes > 0 ? $"Free {ByteFormatter.Format(_performance.IdleBytes)}" : "Free";
-        if (OperatingSystem.IsWindows()) SetAction(FreeButton, free, _performance.IsReady && !_isFreeing, _performance.IdleBytes > 0);
+        bool ready = _performance.IsReady;
+        var free = _isFreeing ? "Freeing" : !ready ? Checking : _performance.IdleBytes > 0 ? $"Free {ByteFormatter.Format(_performance.IdleBytes)}" : "Free";
+        if (OperatingSystem.IsWindows()) SetAction(FreeButton, free, ready && !_isFreeing, ready && _performance.IdleBytes > 0, busy: !ready || _isFreeing);
         else SetAction(FreeButton, "Apps", true, false);
-        SetAction(RamPage.Action, free, _performance.IsReady && !_isFreeing, _performance.IdleBytes > 0);
-        SetAction(EaseButton, "Calm", _performance.IsReady, _performance.BusyBackgroundPercent > 0);
-        SetAction(CpuPage.Action, "Calm", _performance.IsReady, _performance.BusyBackgroundPercent > 0);
+        SetAction(RamPage.Action, free, ready && !_isFreeing, ready && _performance.IdleBytes > 0, busy: !ready || _isFreeing);
+        foreach (var button in new[] { EaseButton, CpuPage.Action }) SetAction(button, ready ? "Calm" : Checking, ready, ready && _performance.BusyBackgroundPercent > 0, busy: !ready);
     }
 
     private static double Part(long part, long whole) => whole > 0 ? (double)part / whole : 0;
 
     /// <summary>A button is coloured only while pressing it would achieve something.</summary>
-    private static void SetAction(Button button, string text, bool enabled, bool worthwhile)
+    /// <param name="busy">What the button needs is still being worked out, or it is at work.</param>
+    private static void SetAction(Button button, string text, bool enabled, bool worthwhile, bool busy = false)
     {
+        button.Classes.Set("busy", busy);
         button.Content = text;
         button.IsEnabled = enabled;
-        button.Classes.Set("primary", worthwhile);
+        button.Classes.Set("primary", worthwhile && !busy);
     }
 
     private static void SetAccessibleName(Control element, string name) => AutomationProperties.SetName(element, name);
@@ -378,10 +384,12 @@ public partial class MainWindow : ChromeWindow
     {
         bool idle = _work is null;
         long bytes = _rows.Where(r => r.IsSelected).Sum(r => r.TotalBytes);
-        var text = bytes > 0 ? $"Clean {ByteFormatter.Format(bytes)}" : "Clean";
+        bool scanning = !idle && !_isCleaning;
+        StorageVessel.IsMeasuring = scanning;
+        var text = scanning ? Checking : bytes > 0 ? $"Clean {ByteFormatter.Format(bytes)}" : "Clean";
         foreach (var button in new[] { CleanButton, PageCleanButton })
         {
-            SetAction(button, text, idle, bytes > 0);
+            SetAction(button, text, idle, bytes > 0, busy: scanning);
             button.IsVisible = !_isCleaning;
         }
         CancelButton.IsVisible = PageCancelButton.IsVisible = _isCleaning;

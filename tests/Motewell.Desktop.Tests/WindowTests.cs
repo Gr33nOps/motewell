@@ -369,6 +369,46 @@ public sealed class WindowTests : TestSandbox
         window.Close();
     }
 
+    [AvaloniaTheory]
+    [InlineData(LookMotion.On, GaugeStyle.Plain)]
+    [InlineData(LookMotion.On, GaugeStyle.Liquid)]
+    [InlineData(LookMotion.On, GaugeStyle.Blocks)]
+    [InlineData(LookMotion.On, GaugeStyle.Rings)]
+    [InlineData(LookMotion.Off, GaugeStyle.Rings)]
+    public async Task Work_CanBeSeenUntilTheNumbersAreThere(LookMotion motion, GaugeStyle style)
+    {
+        var repo = Repo();
+        var settings = repo.LoadSettings();
+        (settings.Look.Motion, settings.Look.Gauge) = (motion, style);
+        repo.SaveSettings(settings);
+        var window = new MainWindow(repo, Engine());
+        window.Show();
+        Assert.Equal("Checking", Text(window, "CleanButton"));
+        Dispatcher.UIThread.RunJobs(DispatcherPriority.Loaded);
+        var calm = window.Find<Button>("EaseButton")!;
+        var vessel = window.Find<Vessel>("CpuVessel")!;
+        Glide Light() => calm.GetVisualDescendants().OfType<Glide>().Single();
+        Assert.Equal(("Checking", false, true), (calm.Content, calm.IsEnabled, vessel.IsMeasuring));
+
+        bool lit = false, glided = false;
+        await Until(() =>
+        {
+            AvaloniaHeadlessPlatform.ForceRenderTimerTick();
+            if (vessel.IsLit && !lit) Shoot(window, $"working-{style}");
+            lit |= vessel.IsLit;
+            glided |= Light().IsMoving;
+            return Text(window, "CleanButton").StartsWith("Clean ") && Text(window, "EaseButton") == "Calm";
+        }, "the numbers");
+        Assert.Equal((motion == LookMotion.On, motion == LookMotion.On), (lit, glided));
+        Assert.False(vessel.IsMeasuring || window.Find<Vessel>("StorageVessel")!.IsMeasuring || Light().IsMoving);
+        await Until(() =>
+        {
+            AvaloniaHeadlessPlatform.ForceRenderTimerTick();
+            return !vessel.IsLit;
+        }, "the light to fade");
+        window.Close();
+    }
+
     [AvaloniaFact]
     public async Task HiddenGauges_StayHidden()
     {
